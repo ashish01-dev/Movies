@@ -13,9 +13,11 @@ const logoCache = new Map<string, string | undefined>();
  */
 export async function withLogos(films: Film[]): Promise<Film[]> {
   const targets = films.filter((f) => !f.logo && f.slug.startsWith("tmdb-") && !logoCache.has(f.slug));
-  if (targets.length > 0) {
+  // Small batches: firing ~60 logo requests at once gets some dropped by
+  // TMDB/edge limits on cold Worker isolates — batches land reliably.
+  for (let i = 0; i < targets.length; i += 12) {
     await Promise.all(
-      targets.map(async (film) => {
+      targets.slice(i, i + 12).map(async (film) => {
         const parsed = parseTmdbSlug(film.slug);
         const logo = parsed ? await getTitleLogo(parsed.kind, parsed.id).catch(() => undefined) : undefined;
         logoCache.set(film.slug, logo);
