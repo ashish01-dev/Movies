@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ForYouClient } from "@/components/for-you-client";
-import { getFilms } from "@/lib/catalog";
+import { ForYouClient } from "@/components/pages/for-you-client";
+import { getFilms } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
   title: "For You — AI movie finder",

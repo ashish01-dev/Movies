@@ -16,8 +16,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { useState } from "react";
-import { useAuth } from "@/components/auth-provider";
-import { PersonAvatar } from "@/components/person-avatar";
+import { useAuth } from "@/components/auth/auth-provider";
+import { PersonAvatar } from "@/components/media/person-avatar";
 import { PROGRESS_EVENT } from "@/lib/progress";
 import {
   HOME_SECTIONS,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FilmCard } from "@/components/film-card";
+import { FilmCard } from "@/components/cards/film-card";
 import { cn } from "@/lib/format";
 import type { Film } from "@/lib/types";
 

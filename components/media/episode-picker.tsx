@@ -3,8 +3,8 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Play } from "lucide-react";
-import { usePlayer } from "@/components/player-overlay";
-import { parseTmdbSlug } from "@/components/vidrift-player";
+import { usePlayer } from "@/components/player/player-overlay";
+import { parseTmdbSlug } from "@/components/player/vidrift-player";
 import { cn } from "@/lib/format";
 import type { Film } from "@/lib/types";
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FilmCard } from "@/components/film-card";
+import { FilmCard } from "@/components/cards/film-card";
 import type { Film } from "@/lib/types";
 
 /**

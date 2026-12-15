@@ -8,7 +8,7 @@ import {
   getMediaRoot,
   signMediaPathWithExpiry,
   verifyMediaSignature,
-} from "@/lib/signing";
+} from "@/lib/server/signing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

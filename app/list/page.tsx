@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ListClient } from "@/components/list-client";
-import { getFilms } from "@/lib/catalog";
+import { ListClient } from "@/components/pages/list-client";
+import { getFilms } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
   title: "My Lists",

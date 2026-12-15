@@ -8,10 +8,10 @@ import type { Film } from "@/lib/types";
 
 // Player implementations are heavy (embed logic / custom shell) and only
 // needed on an actual Play — code-split them out of the initial bundle.
-const PlayerShell = dynamic(() => import("@/components/player-shell").then((m) => m.PlayerShell), {
+const PlayerShell = dynamic(() => import("@/components/player/player-shell").then((m) => m.PlayerShell), {
   ssr: false,
 });
-const VidriftFrame = dynamic(() => import("@/components/vidrift-player").then((m) => m.VidriftFrame), {
+const VidriftFrame = dynamic(() => import("@/components/player/vidrift-player").then((m) => m.VidriftFrame), {
   ssr: false,
 });
 

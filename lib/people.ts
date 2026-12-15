@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getFilms } from "@/lib/catalog";
+import { getFilms } from "@/lib/server/catalog";
 import { slugifyName } from "@/lib/format";
 import type { Film, PersonRole, PersonSummary } from "@/lib/types";
 

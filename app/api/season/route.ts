@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSeasonEpisodes, hasTmdbCredentials, parseTmdbSlug } from "@/lib/tmdb";
+import { getSeasonEpisodes, hasTmdbCredentials, parseTmdbSlug } from "@/lib/server/tmdb";
 
 export const runtime = "nodejs";
 

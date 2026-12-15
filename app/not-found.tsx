@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Clapperboard, Home, Search } from "lucide-react";
-import { getFilms } from "@/lib/catalog";
+import { getFilms } from "@/lib/server/catalog";
 
 export default async function NotFound() {
   const posters = (await getFilms().catch(() => [])).slice(0, 8);

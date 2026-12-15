@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LandscapeCard } from "@/components/landscape-card";
-import { ScrollRow } from "@/components/scroll-row";
+import { LandscapeCard } from "@/components/cards/landscape-card";
+import { ScrollRow } from "@/components/cards/scroll-row";
 import { useContinueWatching } from "@/lib/use-progress";
 import { formatClock } from "@/lib/format";
 import type { Film } from "@/lib/types";

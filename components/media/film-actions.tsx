@@ -3,14 +3,14 @@
 import dynamic from "next/dynamic";
 import { Clapperboard, Play, Star, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { MyListButton } from "@/components/my-list-button";
-import { usePlayer } from "@/components/player-overlay";
-import { ShareButton } from "@/components/share-button";
+import { MyListButton } from "@/components/media/my-list-button";
+import { usePlayer } from "@/components/player/player-overlay";
+import { ShareButton } from "@/components/media/share-button";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/format";
 import type { Film } from "@/lib/types";
 
-const TrailerDialog = dynamic(() => import("@/components/trailer-dialog").then((m) => m.TrailerDialog), {
+const TrailerDialog = dynamic(() => import("@/components/player/trailer-dialog").then((m) => m.TrailerDialog), {
   ssr: false,
 });
 

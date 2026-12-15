@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import { Check, Plus, Star } from "lucide-react";
-import { useMyList } from "@/components/my-list-provider";
-import { useMediaModal } from "@/components/media-modal";
+import { useMyList } from "@/components/auth/my-list-provider";
+import { useMediaModal } from "@/components/media/media-modal";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/format";
 import type { Film } from "@/lib/types";

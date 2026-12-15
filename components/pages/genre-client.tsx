@@ -2,11 +2,11 @@
 
 import { ChevronDown, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { FilmCard } from "@/components/film-card";
+import { FilmCard } from "@/components/cards/film-card";
 import { genreIdFor, type GenreDef } from "@/lib/genres";
 import { cn } from "@/lib/format";
 import type { Film } from "@/lib/types";
-import type { GenreSort } from "@/lib/tmdb";
+import type { GenreSort } from "@/lib/server/tmdb";
 
 type Kind = "movie" | "series";
 

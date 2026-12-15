@@ -18,7 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FilmCard } from "@/components/film-card";
+import { FilmCard } from "@/components/cards/film-card";
 import { aiMatchFilms } from "@/lib/ai-match";
 import { getAllProgress } from "@/lib/progress";
 import { readWatchlist } from "@/lib/watchlist";

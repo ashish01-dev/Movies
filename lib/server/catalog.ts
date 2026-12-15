@@ -1,7 +1,7 @@
 import "server-only";
 
 import { ALL_FILMS, SHORTS } from "@/lib/movies-data";
-import { getLatestTmdbHero, getTitleLogo, getTmdbCatalog, getTmdbFilmBySlug, hasTmdbCredentials, parseTmdbSlug } from "@/lib/tmdb";
+import { getLatestTmdbHero, getTitleLogo, getTmdbCatalog, getTmdbFilmBySlug, hasTmdbCredentials, parseTmdbSlug } from "@/lib/server/tmdb";
 
 const logoCache = new Map<string, string | undefined>();
 

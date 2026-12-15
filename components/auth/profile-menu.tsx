@@ -22,9 +22,9 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "@/components/auth-provider";
-import { PersonAvatar } from "@/components/person-avatar";
-import { useMyList } from "@/components/my-list-provider";
+import { useAuth } from "@/components/auth/auth-provider";
+import { PersonAvatar } from "@/components/media/person-avatar";
+import { useMyList } from "@/components/auth/my-list-provider";
 import { GlassDialog, GlassDialogContent } from "@/components/liquid-glass/glass-dialog";
 import {
   GlassMenu,

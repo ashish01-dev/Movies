@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CatalogLanding } from "@/components/catalog-landing";
+import { CatalogLanding } from "@/components/cards/catalog-landing";
 
 export const metadata: Metadata = {
   title: "Series",

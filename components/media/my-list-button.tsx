@@ -2,7 +2,7 @@
 
 import { Check, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useMyList } from "@/components/my-list-provider";
+import { useMyList } from "@/components/auth/my-list-provider";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/format";
 

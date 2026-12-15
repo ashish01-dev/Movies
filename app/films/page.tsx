@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BrowseGrid } from "@/components/browse-grid";
-import { getFilms } from "@/lib/catalog";
+import { BrowseGrid } from "@/components/cards/browse-grid";
+import { getFilms } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
   title: "Movies & Series",

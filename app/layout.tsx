@@ -3,11 +3,11 @@ import localFont from "next/font/local";
 import { preconnect } from "react-dom";
 import "./globals.css";
 
-import { Providers } from "@/components/providers";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
-import { Snowfall } from "@/components/snowfall";
-import { getFilms } from "@/lib/catalog";
+import { Providers } from "@/components/layout/providers";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
+import { Snowfall } from "@/components/ui/snowfall";
+import { getFilms } from "@/lib/server/catalog";
 import type { SearchItem } from "@/lib/types";
 
 const satoshi = localFont({

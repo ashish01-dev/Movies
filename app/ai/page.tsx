@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AiHub } from "@/components/ai-hub";
-import { getFilms } from "@/lib/catalog";
+import { AiHub } from "@/components/pages/ai-hub";
+import { getFilms } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
   title: "Ariia — Amovies AI",

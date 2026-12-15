@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { DiscoverClient } from "@/components/discover-client";
-import { getFilms } from "@/lib/catalog";
+import { DiscoverClient } from "@/components/pages/discover-client";
+import { getFilms } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
   title: "Discover",

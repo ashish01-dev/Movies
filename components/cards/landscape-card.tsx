@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePlayer } from "@/components/player-overlay";
+import { usePlayer } from "@/components/player/player-overlay";
 import { cn } from "@/lib/format";
 import { backdropOf } from "@/lib/ratings";
 import type { Film } from "@/lib/types";

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { GenreClient } from "@/components/genre-client";
+import { GenreClient } from "@/components/pages/genre-client";
 import { genreBySlug, genreIdFor } from "@/lib/genres";
-import { discoverByGenre } from "@/lib/tmdb";
+import { discoverByGenre } from "@/lib/server/tmdb";
 
 export async function generateMetadata({
   params,

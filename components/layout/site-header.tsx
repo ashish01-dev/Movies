@@ -15,11 +15,11 @@ import {
   UserRound,
 } from "lucide-react";
 import { useEffect, useState, type FC } from "react";
-import { Logo } from "@/components/logo";
-import { PersonAvatar } from "@/components/person-avatar";
-import { useAuth } from "@/components/auth-provider";
-import { useMyList } from "@/components/my-list-provider";
-import { useSearchPalette } from "@/components/search-provider";
+import { Logo } from "@/components/layout/logo";
+import { PersonAvatar } from "@/components/media/person-avatar";
+import { useAuth } from "@/components/auth/auth-provider";
+import { useMyList } from "@/components/auth/my-list-provider";
+import { useSearchPalette } from "@/components/auth/search-provider";
 
 import { useSettings, updateSettings } from "@/lib/settings";
 import { toast } from "@/lib/toast";
@@ -88,7 +88,7 @@ export function SiteHeader() {
 
   const preloadProfile = () => {
     if (ProfileMenuComp) return;
-    void import("@/components/profile-menu")
+    void import("@/components/auth/profile-menu")
       .then((m) => setProfileMenuComp(() => m.ProfileMenu))
       .catch(() => undefined);
   };

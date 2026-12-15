@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { CalendarDays, MapPin, Star } from "lucide-react";
-import { PersonFilms } from "@/components/person-films";
-import { getTmdbPerson } from "@/lib/tmdb";
+import { PersonFilms } from "@/components/media/person-films";
+import { getTmdbPerson } from "@/lib/server/tmdb";
 import { initials } from "@/lib/format";
 
 export async function generateMetadata({

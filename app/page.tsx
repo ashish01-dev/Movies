@@ -1,12 +1,12 @@
-import { ContinueWatching } from "@/components/continue-watching";
-import { FilmRow } from "@/components/film-row";
-import { Hero } from "@/components/hero";
-import { LandscapeCard } from "@/components/landscape-card";
-import { MyListRow } from "@/components/my-list-row";
-import { OrderedSections } from "@/components/ordered-sections";
-import { RankedRow } from "@/components/ranked-row";
-import { ScrollRow } from "@/components/scroll-row";
-import { getFilms, getHeroFilms, getTopRated, withLogos } from "@/lib/catalog";
+import { ContinueWatching } from "@/components/cards/continue-watching";
+import { FilmRow } from "@/components/cards/film-row";
+import { Hero } from "@/components/cards/hero";
+import { LandscapeCard } from "@/components/cards/landscape-card";
+import { MyListRow } from "@/components/cards/my-list-row";
+import { OrderedSections } from "@/components/media/ordered-sections";
+import { RankedRow } from "@/components/cards/ranked-row";
+import { ScrollRow } from "@/components/cards/scroll-row";
+import { getFilms, getHeroFilms, getTopRated, withLogos } from "@/lib/server/catalog";
 
 const UPCOMING_PILLS = ["In 2 days", "In 3 days", "Next week", "In 5 days", "Coming soon", "In 1 week"];
 

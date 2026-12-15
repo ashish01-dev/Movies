@@ -5,15 +5,15 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, History, Loader2, Search, Sparkles, TrendingUp, User, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { FilmCard } from "@/components/film-card";
-import { useMediaModal } from "@/components/media-modal";
-import { PersonAvatar } from "@/components/person-avatar";
+import { FilmCard } from "@/components/cards/film-card";
+import { useMediaModal } from "@/components/media/media-modal";
+import { PersonAvatar } from "@/components/media/person-avatar";
 import { getRatings } from "@/lib/ratings";
 import { loadSettings } from "@/lib/settings";
 import { sweepTo, warmSweep } from "@/lib/sweep-nav";
 import { cn } from "@/lib/format";
 import type { Film } from "@/lib/types";
-import type { TmdbPersonSummary } from "@/lib/tmdb";
+import type { TmdbPersonSummary } from "@/lib/server/tmdb";
 
 type Mode = "titles" | "people" | "ai";
 

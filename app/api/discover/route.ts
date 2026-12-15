@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { discoverByGenre, hasTmdbCredentials, type GenreSort } from "@/lib/tmdb";
+import { discoverByGenre, hasTmdbCredentials, type GenreSort } from "@/lib/server/tmdb";
 
 export const runtime = "nodejs";
 

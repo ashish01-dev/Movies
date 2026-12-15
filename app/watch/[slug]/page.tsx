@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PlayerShell } from "@/components/player-shell";
-import { VidriftPlayer } from "@/components/vidrift-player";
-import { getFilm, getFilms, getNextFilm } from "@/lib/catalog";
+import { PlayerShell } from "@/components/player/player-shell";
+import { VidriftPlayer } from "@/components/player/vidrift-player";
+import { getFilm, getFilms, getNextFilm } from "@/lib/server/catalog";
 
 export async function generateMetadata({
   params,

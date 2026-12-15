@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getTmdbFilmBySlug, parseTmdbSlug } from "@/lib/tmdb";
+import { getTmdbFilmBySlug, parseTmdbSlug } from "@/lib/server/tmdb";
 
 export const runtime = "nodejs";
 

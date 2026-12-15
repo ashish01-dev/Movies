@@ -16,12 +16,12 @@ import {
   X,
 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { EpisodePicker } from "@/components/episode-picker";
-import { FilmCard } from "@/components/film-card";
-import { useMyList } from "@/components/my-list-provider";
-import { usePlayer } from "@/components/player-overlay";
-import { RatingChips } from "@/components/rating-chip";
-import { Spoiler } from "@/components/spoiler";
+import { EpisodePicker } from "@/components/media/episode-picker";
+import { FilmCard } from "@/components/cards/film-card";
+import { useMyList } from "@/components/auth/my-list-provider";
+import { usePlayer } from "@/components/player/player-overlay";
+import { RatingChips } from "@/components/media/rating-chip";
+import { Spoiler } from "@/components/media/spoiler";
 import { toast } from "@/lib/toast";
 import { backdropOf, getRatings } from "@/lib/ratings";
 import { cn, formatRuntime, initials } from "@/lib/format";
@@ -29,7 +29,7 @@ import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
 import type { CastMember, Film } from "@/lib/types";
 
 // Inline embed for the Download action — loaded only when requested.
-const VidriftFrame = dynamic(() => import("@/components/vidrift-player").then((m) => m.VidriftFrame), {
+const VidriftFrame = dynamic(() => import("@/components/player/vidrift-player").then((m) => m.VidriftFrame), {
   ssr: false,
 });
 

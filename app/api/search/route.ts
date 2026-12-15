@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getFilms } from "@/lib/catalog";
+import { getFilms } from "@/lib/server/catalog";
 import { aiMatchFilms, genreHintsFor, scoreFilmForQuery, tokenize } from "@/lib/ai-match";
 import { GENRES } from "@/lib/genres";
-import { geminiIntent } from "@/lib/gemini";
-import { discoverByGenres, hasTmdbCredentials, searchTmdbPeople, searchTmdbTitles } from "@/lib/tmdb";
+import { geminiIntent } from "@/lib/server/gemini";
+import { discoverByGenres, hasTmdbCredentials, searchTmdbPeople, searchTmdbTitles } from "@/lib/server/tmdb";
 import type { Film } from "@/lib/types";
 
 export const runtime = "nodejs";

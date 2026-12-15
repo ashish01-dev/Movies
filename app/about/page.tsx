@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getFilms, volume } from "@/lib/catalog";
+import { getFilms, volume } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
   title: "About",

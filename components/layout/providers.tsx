@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { AuthProvider } from "@/components/auth-provider";
-import { MediaModalProvider } from "@/components/media-modal";
-import { PlayerProvider } from "@/components/player-overlay";
-import { MyListProvider } from "@/components/my-list-provider";
-import { SearchProvider } from "@/components/search-provider";
-import { Toaster } from "@/components/toaster";
+import { AuthProvider } from "@/components/auth/auth-provider";
+import { MediaModalProvider } from "@/components/media/media-modal";
+import { PlayerProvider } from "@/components/player/player-overlay";
+import { MyListProvider } from "@/components/auth/my-list-provider";
+import { SearchProvider } from "@/components/auth/search-provider";
+import { Toaster } from "@/components/ui/toaster";
 import { useSettings } from "@/lib/settings";
 import type { Film, SearchItem } from "@/lib/types";
 

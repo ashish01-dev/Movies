@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, History, Search, Sparkles, WandSparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { ForYouBox } from "@/components/for-you-box";
+import { ForYouBox } from "@/components/pages/for-you-box";
 import { sweepTo, warmSweep } from "@/lib/sweep-nav";
 
 const FEATURES = [

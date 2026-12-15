@@ -1,7 +1,7 @@
 "use client";
 
-import { FilmRow } from "@/components/film-row";
-import { useMyList } from "@/components/my-list-provider";
+import { FilmRow } from "@/components/cards/film-row";
+import { useMyList } from "@/components/auth/my-list-provider";
 import type { Film } from "@/lib/types";
 
 export function MyListRow({ films }: { films: Film[] }) {
