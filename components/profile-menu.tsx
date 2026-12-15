@@ -297,18 +297,21 @@ export function ProfileMenu() {
   return (
     <>
       <GlassMenu>
-        <GlassMenuTrigger aria-label={user ? `Account menu for ${user.name}` : "Account menu — sign in"} className="w-12 !px-0">
+        <GlassMenuTrigger
+          aria-label={user ? `Account menu for ${user.name}` : "Account menu — sign in"}
+          className="h-[46px]! w-[46px]! min-w-[46px]! rounded-full! border-white/20! bg-black/25! px-0! text-white backdrop-blur-xl"
+        >
           <span className="relative grid place-items-center">
             {user ? (
               <PersonAvatar name={user.name} className="h-8 w-8 text-[11px]" />
             ) : (
-              <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-gradient-to-br from-brass to-brass-dim text-void">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-brass to-brass-dim text-void">
                 <UserRound size={15} strokeWidth={2.2} />
               </span>
             )}
             <span
               aria-hidden
-              className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-[10px] ring-2 ring-black/40 ${user ? "bg-emerald-400" : "bg-white/40"}`}
+              className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-black/40 ${user ? "bg-emerald-400" : "bg-white/40"}`}
             />
           </span>
         </GlassMenuTrigger>

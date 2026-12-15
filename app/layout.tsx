@@ -33,6 +33,15 @@ const inter = localFont({
   weight: "100 900",
 });
 
+// Manrope — the UI face 7movies uses for its navbar/tabs; applied to all
+// chrome (navbar, tabs, buttons, inputs, settings) for a matching look.
+const manrope = localFont({
+  src: "./fonts/manrope-variable.woff2",
+  variable: "--font-manrope",
+  display: "swap",
+  weight: "200 800",
+});
+
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
@@ -92,7 +101,7 @@ export default async function RootLayout({
   preconnect("https://embed.vidrift.net");
   const [searchIndex, catalog] = await Promise.all([buildSearchIndex(), getFilms()]);
   return (
-    <html lang="en" data-scroll-behavior="smooth" data-theme="dark" className={`${satoshi.variable} ${jakarta.variable} ${inter.variable} dark`}>
+    <html lang="en" data-scroll-behavior="smooth" data-theme="dark" className={`${satoshi.variable} ${jakarta.variable} ${inter.variable} ${manrope.variable} dark`}>
       <body className="min-h-screen bg-void font-sans text-bone antialiased">
         <Providers films={searchIndex} catalog={catalog}>
           <SiteHeader />

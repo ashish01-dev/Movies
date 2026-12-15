@@ -1,17 +1,35 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { PlayerShell } from "@/components/player-shell";
-import { VidriftFrame, parseTmdbSlug } from "@/components/vidrift-player";
 import { cn } from "@/lib/format";
 import type { Film } from "@/lib/types";
 
-const PlayerContext = createContext<{ openPlayer: (film: Film) => void } | null>(null);
+// Player implementations are heavy (embed logic / custom shell) and only
+// needed on an actual Play — code-split them out of the initial bundle.
+const PlayerShell = dynamic(() => import("@/components/player-shell").then((m) => m.PlayerShell), {
+  ssr: false,
+});
+const VidriftFrame = dynamic(() => import("@/components/vidrift-player").then((m) => m.VidriftFrame), {
+  ssr: false,
+});
+
+export interface PlaySelection {
+  season?: number;
+  episode?: number;
+}
+
+const PlayerContext = createContext<{ openPlayer: (film: Film, selection?: PlaySelection) => void } | null>(null);
 
 export function usePlayer() {
   const ctx = useContext(PlayerContext);
   if (!ctx) throw new Error("usePlayer must be used inside PlayerProvider");
   return ctx;
+}
+
+/** Local slug parse (mirrors vidrift-player) so the overlay bundle stays light. */
+function isTmdbSlug(slug: string): boolean {
+  return /^tmdb-(movie|series)-\d+$/.test(slug);
 }
 
 /**
@@ -24,12 +42,14 @@ export function usePlayer() {
  */
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [film, setFilm] = useState<Film | null>(null);
+  const [selection, setSelection] = useState<PlaySelection>({});
   const [closing, setClosing] = useState(false);
   const timerRef = useRef<number | undefined>(undefined);
 
-  const openPlayer = useCallback((next: Film) => {
+  const openPlayer = useCallback((next: Film, sel?: PlaySelection) => {
     window.clearTimeout(timerRef.current);
     setClosing(false);
+    setSelection(sel ?? {});
     setFilm(next);
   }, []);
 
@@ -57,7 +77,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   }, [film, close]);
 
   const value = useMemo(() => ({ openPlayer }), [openPlayer]);
-  const isTmdb = film ? parseTmdbSlug(film.slug) : null;
+  const isTmdb = film ? isTmdbSlug(film.slug) : false;
+  const season = selection.season ?? 1;
+  const episode = selection.episode ?? 1;
 
   return (
     <PlayerContext.Provider value={value}>
@@ -72,9 +94,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           aria-modal="true"
           aria-label={`${film.title} player`}
         >
-          <div className="relative h-full w-full" key={film.slug}>
+          <div className="relative h-full w-full" key={`${film.slug}-${season}-${episode}`}>
             {isTmdb ? (
-              <VidriftFrame film={film} onExit={close} />
+              <VidriftFrame film={film} season={season} episode={episode} onExit={close} />
             ) : (
               <PlayerShell film={film} next={null} onClose={close} />
             )}

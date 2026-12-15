@@ -59,6 +59,10 @@ export function VidriftFrame({
   const router = useRouter();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [loaded, setLoaded] = useState(false);
+  // Click-to-load: the iframe mounts only after a deliberate click on our
+  // poster. This absorbs the stray first click (which provider ad layers
+  // often hijack into redirects) on OUR layer instead of the embed's.
+  const [started, setStarted] = useState(false);
 
   const parsed = useMemo(() => parseTmdbSlug(film.slug), [film.slug]);
 
@@ -142,17 +146,34 @@ export function VidriftFrame({
   return (
     <div className="absolute inset-0 bg-[#0a0a0a]">
       <Image src={backdropOf(film)} alt="" fill priority sizes="100vw" className="object-cover opacity-60" />
-      <div className="absolute inset-0 grid place-items-center">
-        <span className="grid h-[72px] w-[72px] place-items-center rounded-[10px] bg-white/10 backdrop-blur-md ring-1 ring-white/25">
-          <Play size={28} className="ml-1 fill-white text-white" />
-        </span>
-      </div>
-      {!loaded ? (
+      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
+      {!started ? (
+        <button
+          type="button"
+          onClick={() => setStarted(true)}
+          aria-label={`Play ${film.title}${parsed.kind === "series" ? ` season ${season} episode ${episode}` : ""}`}
+          className="absolute inset-0 grid cursor-pointer place-items-center"
+        >
+          <span className="flex flex-col items-center gap-4">
+            <span className="grid h-[72px] w-[72px] place-items-center rounded-[10px] bg-white text-black shadow-[0_18px_50px_-12px_rgba(0,0,0,0.8)] transition duration-200 hover:scale-105 active:scale-95">
+              <Play size={28} className="ml-1 fill-black text-black" />
+            </span>
+            <span className="text-center">
+              <span className="block max-w-[80vw] truncate text-[17px] font-semibold text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.8)]">
+                {film.title}
+              </span>
+              <span className="mt-1 block text-[11px] font-medium uppercase tracking-[0.18em] text-white/70">
+                {parsed.kind === "series" ? `Season ${season} · Episode ${episode} — tap to play` : "Tap to play"}
+              </span>
+            </span>
+          </span>
+        </button>
+      ) : !loaded ? (
         <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/60">
           Finding a source…
         </p>
       ) : null}
-      {embedUrl ? (
+      {started && embedUrl ? (
         <iframe
           ref={iframeRef}
           key={embedUrl}

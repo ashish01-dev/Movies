@@ -16,8 +16,7 @@ const AUTO_ADVANCE_MS = 9000;
 
 /** Full-resolution TMDB backdrop for the hero (optimizer still sizes it per device). */
 function heroBackdrop(film: Film): string {
-  const src = backdropOf(film);
-  return src.includes("image.tmdb.org") ? src.replace("/w1280/", "/original/") : src;
+  return backdropOf(film);
 }
 
 /**
@@ -80,7 +79,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
             src={heroBackdrop(films[(index + 1) % films.length])}
             alt=""
             fill
-            quality={88}
+            quality={75}
             sizes="100vw"
             aria-hidden
             className="pointer-events-none absolute inset-0 object-cover object-[50%_18%] opacity-0!"

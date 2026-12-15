@@ -20,7 +20,7 @@ import { PersonAvatar } from "@/components/person-avatar";
 import { useAuth } from "@/components/auth-provider";
 import { useMyList } from "@/components/my-list-provider";
 import { useSearchPalette } from "@/components/search-provider";
-import { GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass/glass-button-group";
+
 import { useSettings, updateSettings } from "@/lib/settings";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/format";
@@ -124,66 +124,88 @@ export function SiteHeader() {
           </div>
 
           <nav aria-label="Primary" className="absolute left-1/2 hidden -translate-x-1/2 lg:block">
-            <div className="relative">
-              <GlassButtonGroup aria-label="Primary" size="lg" material="tinted" className="bg-[#0d1114]/85 text-white">
-                {NAV.map((link) => {
-                  const active = isActive(link.href, link.label);
-                  return (
-                    <GlassButtonGroupItem key={link.label} asChild>
-                      <Link
-                        href={link.href}
-                        aria-current={active ? "page" : undefined}
-                        className={active ? "bg-white/15 font-semibold text-white" : "text-white/70 hover:text-white"}
-                      >
-                        {link.label}
-                        {link.label === "List" && ids.length > 0 ? (
-                          <span className="ml-1.5 inline-grid h-4 min-w-4 place-items-center rounded-[10px] bg-white px-1 align-middle text-[9px] font-bold text-black">
-                            {ids.length}
-                          </span>
-                        ) : null}
-                      </Link>
-                    </GlassButtonGroupItem>
-                  );
-                })}
-              </GlassButtonGroup>
+            {/* 7movies-style pill: frosted blur, hairline border, white active tab */}
+            <div className="flex h-[46px] items-center gap-1 rounded-full border border-white/20 bg-black/25 p-1 text-white shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150">
+              {NAV.map((link) => {
+                const active = isActive(link.href, link.label);
+                return (
+                  <Link
+                    key={link.label}
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "grid h-9 w-[74px] place-items-center rounded-full text-[13px] font-semibold transition duration-200 active:scale-[0.97]",
+                      active ? "bg-white text-neutral-900" : "text-white/80 hover:bg-white/10 hover:text-white",
+                    )}
+                  >
+                    <span className="inline-flex items-center">
+                      {link.label}
+                      {link.label === "List" && ids.length > 0 ? (
+                        <span
+                          className={cn(
+                            "ml-1.5 inline-grid h-4 min-w-4 place-items-center rounded-full px-1 text-[9px] font-bold",
+                            active ? "bg-neutral-900 text-white" : "bg-white text-black",
+                          )}
+                        >
+                          {ids.length}
+                        </span>
+                      ) : null}
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            <div className="relative">
-              <GlassButtonGroup aria-label="Quick actions" size="lg" material="tinted" className="bg-[#0d1114]/85 text-white">
-                <GlassButtonGroupItem onClick={open} aria-label="Search (Ctrl K)" className="w-11 !px-0">
-                  <Search />
-                </GlassButtonGroupItem>
-                <GlassButtonGroupItem
-                  onClick={() => setBellOpen((v) => !v)}
-                  aria-label="New episodes"
-                  aria-expanded={bellOpen}
-                  className="relative w-11 !px-0 max-sm:hidden"
-                >
-                  <Bell />
-                  {settings.episodeNotifications ? (
-                    <span aria-hidden className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-sky-300" />
-                  ) : null}
-                </GlassButtonGroupItem>
-                <GlassButtonGroupItem asChild className="w-11 !px-0 max-sm:hidden">
-                  <Link href="/ai" aria-label="Ariia — AI features">
-                    <Sparkles />
-                  </Link>
-                </GlassButtonGroupItem>
-                <GlassButtonGroupItem asChild className="w-11 !px-0 max-sm:hidden">
-                  <Link href="/settings" aria-label="Settings">
-                    <Settings />
-                  </Link>
-                </GlassButtonGroupItem>
-                <GlassButtonGroupItem
-                  aria-label="Discord community"
-                  className="w-11 !px-0 max-sm:hidden"
-                  onClick={() => toast("Community Discord", { description: "Your Discord invite link goes here." })}
-                >
-                  <DiscordIcon size={17} />
-                </GlassButtonGroupItem>
-              </GlassButtonGroup>
+            {/* Right-side actions — same frosted pill as the center nav (7movies-style) */}
+            <div
+              className="flex h-[46px] items-center gap-1 rounded-full border border-white/20 bg-black/25 p-1 text-white shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150 [&_svg]:size-[18px]"
+              role="toolbar"
+              aria-label="Quick actions"
+            >
+              <button
+                type="button"
+                onClick={open}
+                aria-label="Search (Ctrl K)"
+                className="grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95"
+              >
+                <Search />
+              </button>
+              <button
+                type="button"
+                onClick={() => setBellOpen((v) => !v)}
+                aria-label="New episodes"
+                aria-expanded={bellOpen}
+                className="relative grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-sm:hidden"
+              >
+                <Bell />
+                {settings.episodeNotifications ? (
+                  <span aria-hidden className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-sky-300" />
+                ) : null}
+              </button>
+              <Link
+                href="/ai"
+                aria-label="Ariia — AI features"
+                className="grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-sm:hidden"
+              >
+                <Sparkles />
+              </Link>
+              <Link
+                href="/settings"
+                aria-label="Settings"
+                className="grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-sm:hidden"
+              >
+                <Settings />
+              </Link>
+              <button
+                type="button"
+                aria-label="Discord community"
+                className="grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-sm:hidden"
+                onClick={() => toast("Community Discord", { description: "Your Discord invite link goes here." })}
+              >
+                <DiscordIcon size={17} />
+              </button>
             </div>
 
             {ProfileMenuComp ? (
@@ -192,7 +214,7 @@ export function SiteHeader() {
               <button
                 type="button"
                 aria-label={user ? `Account menu for ${user.name}` : "Account menu — sign in"}
-                className="glass-surface grid h-12 w-12 shrink-0 place-items-center rounded-[10px] transition hover:brightness-125 active:scale-95"
+                className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full border border-white/20 bg-black/25 shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150 transition hover:bg-black/40 active:scale-95"
                 onPointerEnter={preloadProfile}
                 onFocus={preloadProfile}
                 onClick={() => {
@@ -204,7 +226,7 @@ export function SiteHeader() {
                   {user ? (
                     <PersonAvatar name={user.name} className="h-8 w-8 text-[11px]" />
                   ) : (
-                    <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-gradient-to-br from-brass to-brass-dim text-void">
+                    <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-brass to-brass-dim text-void">
                       <UserRound size={15} strokeWidth={2.2} />
                     </span>
                   )}
@@ -229,7 +251,7 @@ export function SiteHeader() {
               className="fixed inset-0 -z-0 cursor-default"
               onClick={() => setBellOpen(false)}
             />
-            <div className="fade-up absolute right-4 top-[76px] z-10 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0b] shadow-[0_30px_80px_-16px_rgba(0,0,0,0.9)] sm:right-6 lg:right-10">
+            <div className="fade-up absolute right-4 top-[76px] z-10 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/15 bg-[#0b0b0b]/80 shadow-[0_30px_80px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:right-6 lg:right-10">
               <div className="px-5 pb-3 pt-4">
                 <p className="text-[15px] font-semibold text-white">New Episodes</p>
                 <p className="mt-0.5 text-[12px] text-neutral-500">From your watchlist this week</p>
@@ -279,41 +301,45 @@ export function SiteHeader() {
         ) : null}
       </header>
 
-      {/* Mobile/tablet floating glass tab bar — same frosted glass as the top nav */}
+      {/* Mobile/tablet floating tab bar — same plain frosted pill as the top nav */}
       <nav
         aria-label="Mobile"
         className="fixed inset-x-2 bottom-2 z-40 lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="relative mx-auto w-full max-w-[400px]">
-          <GlassButtonGroup aria-label="Mobile" size="lg" material="tinted" className="w-full bg-[#0d1114]/85 text-white">
+          <div className="flex w-full items-center gap-1 rounded-full border border-white/20 bg-black/30 p-1 text-white shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-xl backdrop-saturate-150">
             {NAV.map((link) => {
               const Icon = link.icon;
               const active = isActive(link.href, link.label);
               return (
-                <GlassButtonGroupItem key={link.label} asChild className="flex-1">
-                  <Link
-                    href={link.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex flex-col items-center justify-center gap-[3px] py-1 text-[9px] font-medium leading-none",
-                      active ? "text-white" : "text-white/60 hover:text-white",
-                    )}
-                  >
-                    <span className="relative">
-                      <Icon size={17} className={active ? "fill-white/25" : undefined} />
-                      {link.label === "List" && ids.length > 0 ? (
-                        <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-[10px] bg-white px-1 text-[8px] font-bold text-black">
-                          {ids.length}
-                        </span>
-                      ) : null}
-                    </span>
-                    {link.label}
-                  </Link>
-                </GlassButtonGroupItem>
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex flex-1 flex-col items-center justify-center gap-[3px] rounded-full py-1.5 text-[9px] font-semibold leading-none transition duration-200 active:scale-[0.97]",
+                    active ? "bg-white text-neutral-900" : "text-white/70 hover:text-white",
+                  )}
+                >
+                  <span className="relative">
+                    <Icon size={17} className={active ? "fill-neutral-900/25" : undefined} />
+                    {link.label === "List" && ids.length > 0 ? (
+                      <span
+                        className={cn(
+                          "absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[8px] font-bold",
+                          active ? "bg-neutral-900 text-white" : "bg-white text-black",
+                        )}
+                      >
+                        {ids.length}
+                      </span>
+                    ) : null}
+                  </span>
+                  {link.label}
+                </Link>
               );
             })}
-          </GlassButtonGroup>
+          </div>
         </div>
       </nav>
     </>

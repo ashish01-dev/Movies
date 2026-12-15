@@ -42,7 +42,7 @@ export function RankedRow({ films, title }: { films: Film[]; eyebrow?: string; t
   return (
     <section className="group/row overflow-x-clip">
       <div className="shell">
-        <h2 className="text-[22px] font-semibold tracking-tight text-white sm:text-2xl">{title}</h2>
+        <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">{title}</h2>
       </div>
 
       <div className="relative mx-auto mt-4 max-w-[1600px]">
@@ -52,17 +52,17 @@ export function RankedRow({ films, title }: { films: Film[]; eyebrow?: string; t
           className="no-scrollbar flex items-start gap-2 overflow-x-auto overflow-y-hidden px-5 pb-2 pt-1 sm:px-8 lg:px-12"
         >
           {films.map((film, index) => (
-            <div key={film.slug} className="relative w-[152px] shrink-0 sm:w-[170px]">
+            <div key={film.slug} className="relative w-[124px] shrink-0 sm:w-[132px]">
               <span
                 aria-hidden
                 className={cn(
-                  "rank-number absolute -bottom-1 left-0 z-0 text-[88px] font-black leading-[0.8] tracking-tighter sm:text-[104px]",
+                  "rank-number absolute -bottom-1.5 -left-3 z-0 text-[76px] font-black leading-[0.8] tracking-tighter sm:text-[88px]",
                   index < 3 && "rank-number-brass",
                 )}
               >
                 {index + 1}
               </span>
-              <div className="relative z-10 ml-auto w-[118px] sm:w-[132px]">
+              <div className="relative z-10 w-full">
                 <FilmCard film={film} />
               </div>
             </div>

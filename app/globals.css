@@ -18,7 +18,7 @@
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-satoshi), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-ui: var(--font-inter), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-ui: var(--font-manrope), var(--font-satoshi), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
   --ease-swift: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-glide: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -110,9 +110,24 @@
      Tailwind transition utilities in components still win (later layer). */
   a,
   button {
-    transition-property: color, background-color, border-color, opacity, transform, box-shadow;
+    transition-property: color, background-color, border-color, opacity, transform, scale, box-shadow;
     transition-duration: 150ms;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Instant-feeling taps: no double-tap zoom delay, no grey flash, and a
+     tactile press on every button (the standalone `scale` property
+     composes with Tailwind transforms instead of replacing them). */
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:active:not(:disabled),
+  [role="button"]:active {
+    scale: 0.97;
   }
 
   img {
@@ -169,15 +184,19 @@
     cursor: pointer;
   }
 
-  /* UI chrome — navbar, tabs, buttons, inputs, chips — in Inter. */
+  /* UI chrome — navbar, tabs, buttons, inputs, chips — in Manrope
+     (7movies' UI face): true variable weights, never synthesized. */
   button,
   input,
   select,
   textarea,
   nav a,
+  header a,
   [role="tab"],
   [role="tablist"] button {
     font-family: var(--font-ui);
+    font-weight: 600;
+    font-synthesis: none;
   }
 
   img {
@@ -240,7 +259,7 @@
   .hero-wash {
     background:
       linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0) 32%, rgba(0, 0, 0, 0.38) 76%, #000 100%),
-      linear-gradient(90deg, rgba(0, 0, 0, 0.48) 0%, rgba(0, 0, 0, 0.14) 42%, transparent 72%);
+      linear-gradient(90deg, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0.08) 45%, transparent 68%);
   }
 
   /* Player scrubber: plain CSS range, filled via inline --fill %. */

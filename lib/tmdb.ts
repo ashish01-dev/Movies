@@ -105,6 +105,7 @@ interface TmdbDetail {
   created_by?: Array<{ name: string }>;
   number_of_seasons?: number;
   number_of_episodes?: number;
+  seasons?: Array<{ season_number?: number; episode_count?: number; name?: string }>;
   origin_country?: string[];
   spoken_languages?: Array<{ english_name?: string; name?: string }>;
   production_companies?: Array<{ name: string }>;
@@ -237,6 +238,12 @@ function enrich(film: Film, detail: TmdbDetail, kind: Kind): Film {
     synopsis: detail.overview || film.synopsis,
     seasons: kind === "series" ? detail.number_of_seasons : undefined,
     episodes: kind === "series" ? detail.number_of_episodes : undefined,
+    seasonDetails:
+      kind === "series"
+        ? (detail.seasons ?? [])
+            .filter((s) => (s.season_number ?? 0) > 0 && (s.episode_count ?? 0) > 0)
+            .map((s) => ({ season: s.season_number!, episodes: s.episode_count!, name: s.name || undefined }))
+        : undefined,
     reviews: reviews.length ? reviews : undefined,
   };
 }
@@ -355,12 +362,41 @@ export function parseTmdbSlug(slug: string): { kind: Kind; id: number } | null {
   return { kind: match[1] as Kind, id: Number(match[2]) };
 }
 
+/**
+ * Latest releases for the homepage hero: newest now-playing movies +
+ * on-the-air series with backdrops, newest first, enriched with details.
+ * Lists are cached 1h by the fetch cache (stale-while-revalidate in the
+ * catalog layer keeps the homepage instant).
+ */
+export async function getLatestTmdbHero(limit = 6): Promise<Film[]> {
+  if (!hasTmdbCredentials()) return [];
+  const [movies, series] = await Promise.all([
+    tmdbFetch("/movie/now_playing?language=en-US&page=1", 3600).catch(() => null),
+    tmdbFetch("/tv/on_the_air?language=en-US&page=1", 3600).catch(() => null),
+  ]);
+  const dateOf = (item: TmdbListItem) => item.release_date ?? item.first_air_date ?? "";
+  const entries: Array<{ film: Film; kind: Kind; id: number; date: string }> = [];
+  const collect = (data: unknown, kind: Kind) => {
+    const items = ((data as { results?: TmdbListItem[] } | null)?.results ?? []).filter((i) => i.backdrop_path);
+    for (const item of items) entries.push({ film: basicFilm(item, kind), kind, id: item.id, date: dateOf(item) });
+  };
+  collect(movies, "movie");
+  collect(series, "series");
+  const seen = new Set<string>();
+  const picked = entries
+    .filter((e) => (seen.has(e.film.slug) ? false : (seen.add(e.film.slug), true)))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, limit);
+  const enriched = await enrichMany(picked);
+  return enriched.map((f) => ({ ...f, featured: true }));
+}
+
 /** Official title logo artwork for a TMDB title (each movie's own lettering), or undefined. */
 export async function getTitleLogo(kind: Kind, id: number): Promise<string | undefined> {
   try {
     const segment = kind === "movie" ? "movie" : "tv";
     const data = (await tmdbFetch(
-      `/${segment}/${id}/images?images[limit]=50&images[types]=logo`,
+      `/${segment}/${id}/images?images[limit]=100&images[types]=logo`,
       86400,
     )) as {
       logos?: Array<{ file_path?: string; vote_average?: number; iso_639_1?: string | null; width?: number; height?: number }>;
@@ -377,6 +413,45 @@ export async function getTitleLogo(kind: Kind, id: number): Promise<string | und
     return `${IMG}/${size}${best.file_path}`;
   } catch {
     return undefined;
+  }
+}
+
+export interface TmdbEpisode {
+  number: number;
+  name: string;
+  still?: string;
+  overview?: string;
+  runtime?: number;
+  airDate?: string;
+}
+
+/** Episode list for one TV season (names/stills for the episode picker). */
+export async function getSeasonEpisodes(kind: Kind, id: number, season: number): Promise<TmdbEpisode[]> {
+  if (kind !== "series" || !Number.isFinite(season) || season < 0) return [];
+  try {
+    const data = (await tmdbFetch(`/tv/${id}/season/${season}?language=en-US`, 86400)) as {
+      episodes?: Array<{
+        episode_number?: number;
+        name?: string;
+        still_path?: string | null;
+        overview?: string;
+        runtime?: number | null;
+        air_date?: string;
+      }>;
+    };
+    return (data.episodes ?? [])
+      .filter((e) => (e.episode_number ?? 0) > 0)
+      .map((e) => ({
+        number: e.episode_number!,
+        name: e.name || `Episode ${e.episode_number}`,
+        still: e.still_path ? `${IMG}/w300${e.still_path}` : undefined,
+        overview: e.overview || undefined,
+        runtime: e.runtime ?? undefined,
+        airDate: e.air_date || undefined,
+      }))
+      .sort((a, b) => a.number - b.number);
+  } catch {
+    return [];
   }
 }
 

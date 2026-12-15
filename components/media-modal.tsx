@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { EpisodePicker } from "@/components/episode-picker";
 import { FilmCard } from "@/components/film-card";
 import { useMyList } from "@/components/my-list-provider";
 import { usePlayer } from "@/components/player-overlay";
@@ -24,6 +26,11 @@ import { toast } from "@/lib/toast";
 import { backdropOf, getRatings } from "@/lib/ratings";
 import { cn, formatRuntime, initials } from "@/lib/format";
 import type { CastMember, Film } from "@/lib/types";
+
+// Inline embed for the Download action — loaded only when requested.
+const VidriftFrame = dynamic(() => import("@/components/vidrift-player").then((m) => m.VidriftFrame), {
+  ssr: false,
+});
 
 const ModalContext = createContext<{ open: (slug: string) => void } | null>(null);
 
@@ -101,6 +108,7 @@ function MediaModal({
   const { openPlayer } = usePlayer();
   const filmFromList = films.find((f) => f.slug === slug);
   const [fetched, setFetched] = useState<Film | null>(null);
+  const [embedOpen, setEmbedOpen] = useState(false);
 
   // Titles found via live TMDB search aren't in the cached catalog —
   // fetch their full details on demand (subtle skeleton meanwhile).
@@ -134,6 +142,7 @@ function MediaModal({
 
   useEffect(() => {
     panelRef.current?.scrollTo({ top: 0 });
+    setEmbedOpen(false);
   }, [slug]);
 
   useEffect(() => {
@@ -225,12 +234,29 @@ function MediaModal({
           <div aria-hidden className="sticky top-0 z-20 flex justify-center pt-2.5 sm:hidden">
             <span className="h-1 w-10 rounded-[10px] bg-white/35 shadow-[0_1px_6px_rgba(0,0,0,0.5)]" />
           </div>
-          {/* Hero */}
+          {/* Hero — swaps to the inline Vidrift embed when Download is tapped */}
           <div className="relative">
-            <div className="relative aspect-[16/9] max-h-[540px] w-full overflow-hidden bg-[#111]">
-              <Image src={backdropOf(film)} alt="" fill priority sizes="(max-width: 1000px) 100vw, 1000px" className="object-cover object-[50%_18%]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-black/20" />
-            </div>
+            {embedOpen ? (
+              <div className="relative aspect-video max-h-[540px] w-full bg-black">
+                <VidriftFrame film={film} season={1} episode={1} onExit={onClose} />
+                <button
+                  type="button"
+                  onClick={() => setEmbedOpen(false)}
+                  aria-label="Back to details"
+                  className="absolute left-3 top-3 z-20 inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-black/65 px-3 text-[12.5px] font-medium text-white backdrop-blur-md transition hover:bg-black/85 active:scale-95 sm:left-4 sm:top-4"
+                >
+                  <ChevronLeft size={15} /> Back
+                </button>
+                <p className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-[10px] bg-black/65 px-3 py-1.5 text-[11.5px] text-white/85 backdrop-blur-md">
+                  Use the download button inside the player
+                </p>
+              </div>
+            ) : (
+              <div className="relative aspect-[16/9] max-h-[540px] w-full overflow-hidden bg-[#111]">
+                <Image src={backdropOf(film)} alt="" fill priority sizes="(max-width: 1000px) 100vw, 1000px" quality={88} className="object-cover object-[50%_18%]" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-black/20" />
+              </div>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -240,7 +266,7 @@ function MediaModal({
               <X size={18} />
             </button>
 
-            <div className="absolute inset-x-0 bottom-0 px-4 pb-4 sm:px-8 sm:pb-5">
+            <div className={cn("absolute inset-x-0 bottom-0 px-4 pb-4 sm:px-8 sm:pb-5", embedOpen && "hidden")}>
               <h2 className="sr-only">{film.title}</h2>
               {film.logo ? (
                 <div className="relative h-[54px] w-[min(440px,74vw)] sm:h-[88px]" aria-hidden>
@@ -309,14 +335,24 @@ function MediaModal({
                 >
                   {inList ? <Check size={18} strokeWidth={2.5} /> : <Plus size={18} strokeWidth={2.5} />}
                 </button>
-                {source?.src ? (
-                  <a href={source.src} target="_blank" rel="noreferrer" aria-label="Download" className={circleBtn}>
+                {/^tmdb-(movie|series)-\d+$/.test(film.slug) ? (
+                  <button
+                    type="button"
+                    aria-label={`Download ${film.title}`}
+                    title="Download"
+                    className={circleBtn}
+                    onClick={() => setEmbedOpen(true)}
+                  >
+                    <Download size={17} />
+                  </button>
+                ) : source?.src ? (
+                  <a href={source.src} target="_blank" rel="noreferrer" aria-label={`Download ${film.title}`} className={circleBtn}>
                     <Download size={17} />
                   </a>
                 ) : (
                   <button
                     type="button"
-                    aria-label="Download"
+                    aria-label={`Download ${film.title}`}
                     className={circleBtn}
                     onClick={() => toast("Downloads coming soon", { description: "Offline files arrive with the streaming server." })}
                   >
@@ -338,13 +374,22 @@ function MediaModal({
             <p className="max-w-3xl text-[14px] leading-relaxed text-neutral-300 sm:text-[15px]">
               <Spoiler>{film.longSynopsis ?? film.synopsis}</Spoiler>
             </p>
-            <p className="mt-3 text-[12.5px] text-neutral-500">
-              IMDb {ratings.imdb.toFixed(1)}/10{ratings.imdbVotes && ratings.imdbVotes !== "—" ? ` (${ratings.imdbVotes} votes)` : ""} · Rotten Tomatoes {ratings.rottenTomatoes}% ·
-              Metacritic {ratings.metacritic} · User score {ratings.tmdb.toFixed(1)}/10 · Directed by {film.director}
-            </p>
+            {film.director ? (
+              <p className="mt-3 text-[12.5px] text-neutral-500">Directed by {film.director}</p>
+            ) : null}
+
+            {isSeries ? (
+              <EpisodePicker
+                film={film}
+                onPlay={(season, episode) => {
+                  onClose();
+                  openPlayer(film, { season, episode });
+                }}
+              />
+            ) : null}
 
             {cast.length > 0 ? (
-              <section className="mt-9" aria-label="Cast">
+              <section className="mt-7" aria-label="Cast">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[18px] font-semibold text-white sm:text-[20px]">Cast</h3>
                   <div className="flex gap-2">
@@ -372,7 +417,7 @@ function MediaModal({
                       <>
                         {member.photo ? (
                           <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-[#121114] ring-1 ring-white/[0.08]">
-                            <Image src={member.photo} alt="" fill sizes="118px" className="object-cover object-top" />
+                            <Image src={member.photo} alt="" fill sizes="(max-width: 640px) 104px, 118px" className="object-cover object-top" />
                           </div>
                         ) : (
                           <div

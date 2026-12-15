@@ -69,8 +69,8 @@ export function FilmCard({
             fill
             priority={priority}
             loading={priority ? undefined : "lazy"}
-            quality={85}
-            sizes="(max-width: 640px) 300px, 370px"
+            quality={75}
+            sizes="(max-width: 640px) 132px, (max-width: 1024px) 164px, (max-width: 1536px) 190px, 240px"
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
           {film.badge ? (

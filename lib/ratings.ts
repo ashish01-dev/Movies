@@ -15,8 +15,10 @@ export function getRatings(film: Film): Ratings {
 
 export function backdropOf(film: Film): string {
   const src = film.backdrop ?? film.poster;
-  // Full-resolution source; the image optimizer serves the right size per device.
-  return src.includes("image.tmdb.org") ? src.replace("/w1280/", "/original/") : src;
+  // Always request TMDB's original file (any cached size segment — w500
+  // posters included when no backdrop exists) so fullscreen surfaces get
+  // maximum detail; the image optimizer then serves the right pixel size.
+  return src.includes("image.tmdb.org") ? src.replace(/\/(w\d+|original)\//, "/original/") : src;
 }
 
 export function metaColor(score: number): string {

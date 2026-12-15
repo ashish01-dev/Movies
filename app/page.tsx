@@ -6,13 +6,14 @@ import { MyListRow } from "@/components/my-list-row";
 import { OrderedSections } from "@/components/ordered-sections";
 import { RankedRow } from "@/components/ranked-row";
 import { ScrollRow } from "@/components/scroll-row";
-import { getFilms, getTopRated, withLogos } from "@/lib/catalog";
+import { getFilms, getHeroFilms, getTopRated, withLogos } from "@/lib/catalog";
 
 const UPCOMING_PILLS = ["In 2 days", "In 3 days", "Next week", "In 5 days", "Coming soon", "In 1 week"];
 
 export default async function HomePage() {
-  const films = await withLogos(await getFilms());
-  const featured = films.filter((f) => f.featured).slice(0, 6);
+  const [catalogFilms, heroFilms] = await Promise.all([getFilms(), getHeroFilms()]);
+  const films = await withLogos(catalogFilms);
+  const featured = heroFilms.length > 0 ? heroFilms : films.filter((f) => f.featured).slice(0, 6);
   const trending =
     films.filter((f) => f.collection === "Trending" && f.contentKind !== "series").slice(0, 12).length >= 4
       ? films.filter((f) => f.collection === "Trending" && f.contentKind !== "series").slice(0, 12)

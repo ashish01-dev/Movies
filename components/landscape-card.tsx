@@ -47,8 +47,8 @@ export function LandscapeCard({
         alt=""
         fill
         loading="lazy"
-        quality={85}
-        sizes="(max-width: 640px) 600px, 800px"
+        quality={75}
+        sizes="(max-width: 640px) 300px, (max-width: 1024px) 360px, 400px"
         className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />

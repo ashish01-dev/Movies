@@ -83,6 +83,8 @@ export interface Film {
   contentKind?: ContentKind;
   seasons?: number;
   episodes?: number;
+  /** Per-season episode counts (for the season/episode picker). */
+  seasonDetails?: Array<{ season: number; episodes: number; name?: string }>;
   /** One short word for the flowing GlassBadge on cards ("NEW", "HOT") — max ~6 letters. */
   badge?: string;
 }

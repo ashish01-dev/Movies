@@ -17,6 +17,24 @@ import type { TmdbPersonSummary } from "@/lib/tmdb";
 
 type Mode = "titles" | "people" | "ai";
 
+/** Rotating search-page questions — a different one greets every visit. */
+const SEARCH_QUESTIONS = [
+  "What are we watching tonight?",
+  "What's the mood tonight?",
+  "Find your next obsession",
+  "Something incredible is waiting",
+  "What story pulls you in?",
+  "Ready for a new favourite?",
+  "Pick a world to escape into",
+  "What are you in the mood for?",
+  "Tonight's mission: find gold",
+  "Tell me what you love",
+  "A masterpiece is one search away",
+  "What shall we watch together?",
+  "Every great night starts here",
+  "What kind of adventure tonight?",
+];
+
 const AI_PROMPTS = [
   "Space survival epics",
   "Dark crime dramas",
@@ -79,6 +97,13 @@ export function SearchClient({ films }: { films: Film[] }) {
   const params = useSearchParams();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(params.get("mode") === "ai" ? "ai" : "titles");
+  const [question, setQuestion] = useState(SEARCH_QUESTIONS[0]);
+
+  // A fresh question on every page load (client-side pick avoids any
+  // server/client markup mismatch).
+  useEffect(() => {
+    setQuestion(SEARCH_QUESTIONS[Math.floor(Math.random() * SEARCH_QUESTIONS.length)]);
+  }, []);
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [aiQuery, setAiQuery] = useState("");
   const [person, setPerson] = useState<string | null>(null);
@@ -335,7 +360,7 @@ export function SearchClient({ films }: { films: Film[] }) {
             : "text-[32px] opacity-100 sm:text-[42px]",
         )}
       >
-        What would you like to watch?
+        {question}
       </h1>
 
       <div className="mt-6 flex justify-center gap-2">

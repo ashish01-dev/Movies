@@ -165,7 +165,7 @@ export function SettingsClient() {
   const openSignIn = () => window.dispatchEvent(new CustomEvent("nocturne:open-signin"));
 
   return (
-    <div className="mx-auto w-full max-w-[860px] px-5">
+    <div className="mx-auto w-full max-w-[860px] px-5 font-ui">
       <h1 className="flex items-center gap-3 text-[36px] font-extrabold tracking-tight text-white sm:text-[42px]">
         <SettingsIcon size={34} className="text-white" aria-hidden />
         Settings

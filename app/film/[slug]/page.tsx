@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Award, ChevronDown, Quote } from "lucide-react";
+import { EpisodePicker } from "@/components/episode-picker";
 import { FilmActions, YourRating } from "@/components/film-actions";
 import { FilmRow } from "@/components/film-row";
 import { Reveal } from "@/components/reveal";
@@ -204,8 +205,10 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
               <FilmActions film={film} />
             </div>
 
+            {isSeries ? <EpisodePicker film={film} /> : null}
+
             <section aria-label="Ratings" className="mt-10 max-w-2xl">
-              <h2 className="text-[22px] font-semibold tracking-tight text-white">Ratings</h2>
+              <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Ratings</h2>
               <div className="mt-4">
                 <RatingsPanel film={film} />
               </div>

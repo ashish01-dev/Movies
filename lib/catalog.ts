@@ -1,7 +1,7 @@
 import "server-only";
 
 import { ALL_FILMS, SHORTS } from "@/lib/movies-data";
-import { getTitleLogo, getTmdbCatalog, getTmdbFilmBySlug, hasTmdbCredentials, parseTmdbSlug } from "@/lib/tmdb";
+import { getLatestTmdbHero, getTitleLogo, getTmdbCatalog, getTmdbFilmBySlug, hasTmdbCredentials, parseTmdbSlug } from "@/lib/tmdb";
 
 /** Attaches official title-logo artwork to featured TMDB titles (hero surfaces). */
 export async function withLogos(films: Film[]): Promise<Film[]> {
@@ -29,27 +29,119 @@ import type { Film } from "@/lib/types";
  */
 export const volume = "Volume 02 · Blockbuster Season";
 
-let cache: Promise<Film[]> | null = null;
+let cacheData: Film[] | null = null;
 let cacheAt = 0;
+let cachePromise: Promise<Film[]> | null = null;
 const CACHE_TTL_MS = 60 * 60 * 1000;
 
-export function getFilms(): Promise<Film[]> {
-  if (!cache || Date.now() - cacheAt > CACHE_TTL_MS) {
-    cacheAt = Date.now();
-    cache = (async () => {
-      if (!hasTmdbCredentials()) return ALL_FILMS;
-      try {
-        const tmdbFilms = await getTmdbCatalog();
-        if (tmdbFilms.length === 0) return ALL_FILMS;
-        return [...tmdbFilms, ...SHORTS];
-      } catch (error) {
-        console.error("[catalog] TMDB fetch failed, using demo catalog:", error);
-        cache = null;
-        return ALL_FILMS;
-      }
-    })();
+/** Returns null when TMDB is unavailable (callers fall back, uncached). */
+async function loadCatalog(): Promise<Film[] | null> {
+  if (!hasTmdbCredentials()) return null;
+  try {
+    const tmdbFilms = await getTmdbCatalog();
+    if (tmdbFilms.length === 0) return null;
+    return [...tmdbFilms, ...SHORTS];
+  } catch (error) {
+    console.error("[catalog] TMDB fetch failed, using demo catalog:", error);
+    return null;
   }
-  return cache;
+}
+
+/**
+ * Stale-while-revalidate: once loaded, pages always serve the cached
+ * catalog instantly; past the TTL the next request quietly refreshes it
+ * in the background so the following load shows the newest data.
+ */
+export function getFilms(): Promise<Film[]> {
+  const now = Date.now();
+  if (cacheData && now - cacheAt <= CACHE_TTL_MS) return Promise.resolve(cacheData);
+  if (cacheData) {
+    if (!cachePromise) {
+      cachePromise = loadCatalog()
+        .then((fresh) => {
+          if (fresh) {
+            cacheData = fresh;
+            cacheAt = Date.now();
+          }
+          cachePromise = null;
+          return cacheData ?? ALL_FILMS;
+        })
+        .catch(() => {
+          cachePromise = null;
+          return cacheData ?? ALL_FILMS;
+        });
+    }
+    return Promise.resolve(cacheData);
+  }
+  if (!cachePromise) {
+    cachePromise = loadCatalog().then((fresh) => {
+      cachePromise = null;
+      if (fresh) {
+        cacheData = fresh;
+        cacheAt = Date.now();
+        return fresh;
+      }
+      return ALL_FILMS;
+    });
+  }
+  return cachePromise;
+}
+
+let heroData: Film[] | null = null;
+let heroAt = 0;
+let heroPromise: Promise<Film[]> | null = null;
+
+async function loadHero(): Promise<Film[] | null> {
+  try {
+    const latest = await getLatestTmdbHero(6);
+    if (latest.length === 0) return null;
+    return withLogos(latest);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Homepage hero rotation: the latest TMDB releases (now-playing +
+ * on-the-air). Same stale-while-revalidate contract as getFilms — the
+ * first-ever load fetches fresh, every later load is instant from cache
+ * and silently refreshes in the background past the TTL.
+ */
+export function getHeroFilms(): Promise<Film[]> {
+  const now = Date.now();
+  if (heroData && now - heroAt <= CACHE_TTL_MS) return Promise.resolve(heroData);
+  if (heroData) {
+    if (!heroPromise) {
+      heroPromise = loadHero()
+        .then((fresh) => {
+          if (fresh && fresh.length > 0) {
+            heroData = fresh;
+            heroAt = Date.now();
+          }
+          heroPromise = null;
+          return heroData ?? [];
+        })
+        .catch(() => {
+          heroPromise = null;
+          return heroData ?? [];
+        });
+    }
+    return Promise.resolve(heroData);
+  }
+  if (!heroPromise) {
+    heroPromise = loadHero().then(async (fresh) => {
+      heroPromise = null;
+      if (fresh && fresh.length > 0) {
+        heroData = fresh;
+        heroAt = Date.now();
+        return fresh;
+      }
+      const films = await getFilms();
+      const fallback = films.filter((f) => f.featured).slice(0, 6);
+      return fallback.length > 0 ? fallback : films.slice(0, 6);
+    });
+  }
+  return heroPromise;
 }
 
 export async function getFilm(slug: string): Promise<Film | undefined> {
