@@ -32,7 +32,7 @@ export async function CatalogLanding({ kind }: { kind: "movie" | "series" }) {
           <Link
             key={genre}
             href={`/discover?type=${kind}&genre=${encodeURIComponent(genre)}`}
-            className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[13px] font-medium text-neutral-300 transition duration-200 hover:border-white/30 hover:text-white"
+            className="shrink-0 rounded-[10px] border border-white/10 bg-white/[0.04] px-4 py-2 text-[13px] font-medium text-neutral-300 transition duration-200 hover:border-white/30 hover:text-white"
           >
             {genre}
           </Link>

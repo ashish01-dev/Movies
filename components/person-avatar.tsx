@@ -30,7 +30,7 @@ export function PersonAvatar({
     <span
       aria-hidden="true"
       className={cn(
-        "relative grid shrink-0 place-items-center overflow-hidden rounded-full font-display font-semibold text-bone ring-1 ring-white/15",
+        "relative grid shrink-0 place-items-center overflow-hidden rounded-[10px] font-display font-semibold text-bone ring-1 ring-white/15",
         className,
       )}
       style={{

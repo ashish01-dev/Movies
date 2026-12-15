@@ -143,7 +143,7 @@ export function VidriftFrame({
     <div className="absolute inset-0 bg-[#0a0a0a]">
       <Image src={backdropOf(film)} alt="" fill priority sizes="100vw" className="object-cover opacity-60" />
       <div className="absolute inset-0 grid place-items-center">
-        <span className="grid h-[72px] w-[72px] place-items-center rounded-full bg-white/10 backdrop-blur-md ring-1 ring-white/25">
+        <span className="grid h-[72px] w-[72px] place-items-center rounded-[10px] bg-white/10 backdrop-blur-md ring-1 ring-white/25">
           <Play size={28} className="ml-1 fill-white text-white" />
         </span>
       </div>

@@ -31,7 +31,7 @@ interface NextTitle {
 }
 
 const circleBtn =
-  "grid place-items-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-md transition duration-200 hover:border-white/50 hover:bg-black/70 active:scale-95";
+  "grid place-items-center rounded-[10px] border border-white/20 bg-black/45 text-white backdrop-blur-md transition duration-200 hover:border-white/50 hover:bg-black/70 active:scale-95";
 
 /**
  * ShuttleTV-style player: plain white/black controls, CSS scrubbers,
@@ -221,7 +221,7 @@ export function PlayerShell({ film, next, onClose }: { film: Film; next: NextTit
             </p>
           </div>
           {!hasRealSource ? (
-            <span className="ml-1 hidden rounded-full bg-[#e50914] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white sm:block">
+            <span className="ml-1 hidden rounded-[10px] bg-[#e50914] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white sm:block">
               Soon
             </span>
           ) : null}
@@ -245,7 +245,7 @@ export function PlayerShell({ film, next, onClose }: { film: Film; next: NextTit
           {next ? (
             <Link
               href={`/watch/${next.slug}`}
-              className="hidden h-10 items-center gap-2 rounded-full border border-white/20 bg-black/45 px-4 text-[13px] font-semibold backdrop-blur-md transition hover:border-white/50 hover:bg-black/70 sm:inline-flex"
+              className="hidden h-10 items-center gap-2 rounded-[10px] border border-white/20 bg-black/45 px-4 text-[13px] font-semibold backdrop-blur-md transition hover:border-white/50 hover:bg-black/70 sm:inline-flex"
             >
               Up next <SkipForward size={15} />
             </Link>
@@ -261,7 +261,7 @@ export function PlayerShell({ film, next, onClose }: { film: Film; next: NextTit
               type="button"
               aria-label={hasRealSource ? "Play" : "Play preview"}
               onClick={toggle}
-              className="grid h-20 w-20 place-items-center rounded-full bg-white text-black shadow-[0_18px_50px_-12px_rgba(0,0,0,0.8)] transition duration-200 hover:scale-105 active:scale-95"
+              className="grid h-20 w-20 place-items-center rounded-[10px] bg-white text-black shadow-[0_18px_50px_-12px_rgba(0,0,0,0.8)] transition duration-200 hover:scale-105 active:scale-95"
             >
               <Play size={30} className="ml-1 fill-current" />
             </button>
@@ -300,14 +300,14 @@ export function PlayerShell({ film, next, onClose }: { film: Film; next: NextTit
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <div className="flex items-center rounded-full border border-white/15 bg-black/45 p-1 backdrop-blur-md" role="group" aria-label="Playback controls">
-              <button type="button" onClick={() => skip(-seekStep)} aria-label={`Back ${seekStep} seconds`} className="grid h-9 w-10 place-items-center rounded-full transition hover:bg-white/[0.14] active:scale-95">
+            <div className="flex items-center rounded-[10px] border border-white/15 bg-black/45 p-1 backdrop-blur-md" role="group" aria-label="Playback controls">
+              <button type="button" onClick={() => skip(-seekStep)} aria-label={`Back ${seekStep} seconds`} className="grid h-9 w-10 place-items-center rounded-[10px] transition hover:bg-white/[0.14] active:scale-95">
                 <Rewind size={17} />
               </button>
-              <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="grid h-9 w-10 place-items-center rounded-full transition hover:bg-white/[0.14] active:scale-95">
+              <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="grid h-9 w-10 place-items-center rounded-[10px] transition hover:bg-white/[0.14] active:scale-95">
                 {playing ? <Pause size={17} className="fill-current" /> : <Play size={17} className="fill-current" />}
               </button>
-              <button type="button" onClick={() => skip(seekStep)} aria-label={`Forward ${seekStep} seconds`} className="grid h-9 w-10 place-items-center rounded-full transition hover:bg-white/[0.14] active:scale-95">
+              <button type="button" onClick={() => skip(seekStep)} aria-label={`Forward ${seekStep} seconds`} className="grid h-9 w-10 place-items-center rounded-[10px] transition hover:bg-white/[0.14] active:scale-95">
                 <FastForward size={17} />
               </button>
             </div>
@@ -328,11 +328,11 @@ export function PlayerShell({ film, next, onClose }: { film: Film; next: NextTit
             </div>
 
             {!hasRealSource ? (
-              <span className="hidden rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/60 backdrop-blur md:block">
+              <span className="hidden rounded-[10px] border border-white/15 bg-black/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/60 backdrop-blur md:block">
                 Preview · key art
               </span>
             ) : (
-              <span className="hidden rounded-full border border-emerald-300/25 bg-emerald-400/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-200 md:block">
+              <span className="hidden rounded-[10px] border border-emerald-300/25 bg-emerald-400/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-200 md:block">
                 Now streaming
               </span>
             )}

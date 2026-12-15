@@ -29,12 +29,12 @@ export function ForYouBox({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "fade-up relative overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5 sm:p-6",
+        "fade-up relative overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 sm:p-6",
         className,
       )}
     >
         <div className="flex items-center gap-2.5">
-          <span className="glass-surface grid h-9 w-9 place-items-center rounded-full text-sky-300">
+          <span className="glass-surface grid h-9 w-9 place-items-center rounded-[10px] text-sky-300">
             <Sparkles size={16} />
           </span>
           <h2 className="text-[19px] font-medium tracking-tight text-white">Let Ariia find your next watch</h2>
@@ -58,7 +58,7 @@ export function ForYouBox({ className }: { className?: string }) {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="a heist where the thief grows a conscience…"
-              className="h-12 w-full rounded-full border border-white/12 bg-black/40 pl-5 pr-4 text-[14px] text-white placeholder:text-neutral-500 outline-none backdrop-blur-md transition focus:border-white/35"
+              className="h-12 w-full rounded-[10px] border border-white/12 bg-black/40 pl-5 pr-4 text-[14px] text-white placeholder:text-neutral-500 outline-none backdrop-blur-md transition focus:border-white/35"
             />
           </label>
           <button
@@ -66,7 +66,7 @@ export function ForYouBox({ className }: { className?: string }) {
             disabled={going}
             onMouseEnter={(e) => warmSweep(e.currentTarget)}
             onFocus={(e) => warmSweep(e.currentTarget)}
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-6 text-[14px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98] disabled:opacity-60"
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-white px-6 text-[14px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98] disabled:opacity-60"
           >
             <Sparkles size={16} />
             {going ? "Opening…" : "Let Ariia find it"}
@@ -80,7 +80,7 @@ export function ForYouBox({ className }: { className?: string }) {
               type="button"
               onClick={(e) => launch(e.currentTarget, pick)}
               onMouseEnter={(e) => warmSweep(e.currentTarget)}
-              className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[12.5px] font-medium text-neutral-300 transition duration-200 hover:border-white/30 hover:text-white active:scale-[0.97]"
+              className="rounded-[10px] border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[12.5px] font-medium text-neutral-300 transition duration-200 hover:border-white/30 hover:text-white active:scale-[0.97]"
             >
               {pick}
             </button>

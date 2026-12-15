@@ -89,14 +89,14 @@ export function BrowseGrid({ films }: { films: Film[] }) {
 
   const pill = (active: boolean) =>
     cn(
-      "rounded-full border px-4 py-2 text-[14px] font-medium transition duration-200",
+      "rounded-[10px] border px-4 py-2 text-[14px] font-medium transition duration-200",
       active
         ? "border-white bg-white text-black"
         : "border-white/10 bg-white/[0.04] text-white/70 hover:border-white/25 hover:text-white",
     );
 
   const selectClass =
-    "h-11 w-full appearance-none rounded-full border border-white/10 bg-white/[0.05] pl-4 pr-9 text-[14px] font-medium text-white outline-none transition hover:border-white/25 focus:border-white/40 [&>option]:bg-neutral-900";
+    "h-11 w-full appearance-none rounded-[10px] border border-white/10 bg-white/[0.05] pl-4 pr-9 text-[14px] font-medium text-white outline-none transition hover:border-white/25 focus:border-white/40 [&>option]:bg-neutral-900";
 
   return (
     <div>
@@ -128,7 +128,7 @@ export function BrowseGrid({ films }: { films: Film[] }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search titles, people, genres…"
-            className="h-11 w-full rounded-full border border-white/10 bg-white/[0.05] pl-11 pr-4 text-[14px] text-white placeholder:text-neutral-500 outline-none transition hover:border-white/25 focus:border-white/40"
+            className="h-11 w-full rounded-[10px] border border-white/10 bg-white/[0.05] pl-11 pr-4 text-[14px] text-white placeholder:text-neutral-500 outline-none transition hover:border-white/25 focus:border-white/40"
           />
         </label>
 
@@ -196,7 +196,7 @@ export function BrowseGrid({ films }: { films: Film[] }) {
 
       {filtered.length === 0 ? (
         <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-white/10 px-6 py-20 text-center">
-          <span className="grid h-12 w-12 place-items-center rounded-full border border-white/10 bg-white/[0.03]">
+          <span className="grid h-12 w-12 place-items-center rounded-[10px] border border-white/10 bg-white/[0.03]">
             <Bookmark size={18} className="text-neutral-300" />
           </span>
           <h2 className="mt-5 text-2xl font-semibold text-white">
@@ -210,7 +210,7 @@ export function BrowseGrid({ films }: { films: Film[] }) {
           {tab === "list" ? (
             <Link
               href="/films"
-              className="mt-6 inline-flex h-10 items-center rounded-full bg-white px-5 text-[13px] font-semibold text-black transition hover:bg-white/85"
+              className="mt-6 inline-flex h-10 items-center rounded-[10px] bg-white px-5 text-[13px] font-semibold text-black transition hover:bg-white/85"
             >
               Browse all titles
             </Link>
@@ -218,7 +218,7 @@ export function BrowseGrid({ films }: { films: Film[] }) {
             <button
               type="button"
               onClick={reset}
-              className="mt-6 inline-flex h-10 items-center rounded-full bg-white px-5 text-[13px] font-semibold text-black transition hover:bg-white/85"
+              className="mt-6 inline-flex h-10 items-center rounded-[10px] bg-white px-5 text-[13px] font-semibold text-black transition hover:bg-white/85"
             >
               Clear filters
             </button>

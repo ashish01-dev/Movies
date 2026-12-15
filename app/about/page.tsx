@@ -33,7 +33,7 @@ export default async function AboutPage() {
   const films = await getFilms();
   return (
     <main className="pb-28">
-      <section className="relative overflow-hidden pb-6 pt-36 sm:pt-40">
+      <section className="relative overflow-hidden pb-6 pt-28 sm:pt-40">
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(60%_70%_at_30%_0%,rgba(216,165,102,0.12),transparent_70%)]" />
         <div className="shell">
           <p className="eyebrow">About Amovies</p>

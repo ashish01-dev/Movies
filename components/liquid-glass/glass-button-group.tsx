@@ -181,7 +181,7 @@ export function GlassButtonGroup({
   }
   const white = material === 'tinted' && !/(^|\s)!?bg-/.test(className) ? WHITE : ''
   // Any `rounded-*` class of your own replaces the group's corners.
-  const corners = /(^|\s)!?rounded-/.test(className) ? '' : vertical ? bodies[size].stacked : 'rounded-full'
+  const corners = /(^|\s)!?rounded-/.test(className) ? '' : vertical ? bodies[size].stacked : 'rounded-[12px]'
   return (
     <Frame
       orientation={orientation}
@@ -205,7 +205,7 @@ export function GlassButtonGroupItem({ children, asChild = false, reveal, classN
   const { size } = useContext(GroupContext)
   const bar = useContext(Bar)
   // No fill of its own, under the pointer either: the glass answers for the whole group.
-  const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full ${items[size]} outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 [&_svg]:shrink-0`
+  const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[10px] ${items[size]} outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 [&_svg]:shrink-0`
   // An icon whose word comes in beside it (`reveal`): square at rest, with its padding once open
   // (or wherever the page keeps the word shown, `--glass-open`).
   // The body grows with it and the bodies beside it are pushed along, so their glass follows.

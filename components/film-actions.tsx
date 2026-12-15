@@ -27,7 +27,7 @@ export function FilmActions({ film }: { film: Film }) {
           type="button"
           onClick={() => openPlayer(film)}
           aria-label={`Play ${film.title}`}
-          className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-[15px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98]"
+          className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-white px-7 text-[15px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98]"
         >
           <Play size={17} className="fill-current" />
           {isSeries ? "Play S1 E1" : "Play"}
@@ -36,7 +36,7 @@ export function FilmActions({ film }: { film: Film }) {
         <button
           type="button"
           onClick={() => setTrailerOpen(true)}
-          className="inline-flex h-12 items-center gap-2 rounded-full border border-white/30 bg-black/35 px-6 text-[15px] font-semibold text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-[0.98]"
+          className="inline-flex h-12 items-center gap-2 rounded-[10px] border border-white/30 bg-black/35 px-6 text-[15px] font-semibold text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-[0.98]"
         >
           <Clapperboard size={17} />
           Trailer
@@ -138,7 +138,7 @@ export function YourRating({ slug, title }: { slug: string; title: string }) {
             type="button"
             onClick={clear}
             aria-label="Clear your rating"
-            className="ml-1.5 grid h-7 w-7 place-items-center rounded-full border border-white/15 text-neutral-400 transition hover:border-white/40 hover:text-white"
+            className="ml-1.5 grid h-7 w-7 place-items-center rounded-[10px] border border-white/15 text-neutral-400 transition hover:border-white/40 hover:text-white"
           >
             <X size={13} />
           </button>

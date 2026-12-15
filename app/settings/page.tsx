@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function SettingsPage() {
   return (
-    <main className="pb-24 pt-32 sm:pt-36">
+    <main className="pb-24 pt-24 sm:pt-36">
       <SettingsClient />
     </main>
   );

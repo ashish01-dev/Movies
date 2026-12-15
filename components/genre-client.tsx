@@ -113,14 +113,14 @@ export function GenreClient({
 
   const tabCls = (active: boolean) =>
     cn(
-      "rounded-full px-5 py-2.5 text-[14px] font-medium transition duration-200",
+      "rounded-[10px] px-5 py-2.5 text-[14px] font-medium transition duration-200",
       active ? "bg-white text-black" : "text-neutral-400 hover:text-white",
     );
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1" role="tablist" aria-label="Media type">
+        <div className="flex rounded-[10px] border border-white/10 bg-white/[0.04] p-1" role="tablist" aria-label="Media type">
           {(
             [
               { value: "movie" as Kind, label: "Movies" },
@@ -152,7 +152,7 @@ export function GenreClient({
             onClick={() => setSort(s.value)}
             aria-pressed={sort === s.value}
             className={cn(
-              "rounded-full border px-4 py-2 text-[13.5px] font-medium transition duration-200",
+              "rounded-[10px] border px-4 py-2 text-[13.5px] font-medium transition duration-200",
               sort === s.value
                 ? "border-white bg-white text-black"
                 : "border-white/10 bg-white/[0.04] text-neutral-300 hover:border-white/25 hover:text-white",
@@ -166,7 +166,7 @@ export function GenreClient({
           <select
             value={minRating}
             onChange={(e) => setMinRating(e.target.value)}
-            className="h-10 appearance-none rounded-full border border-white/10 bg-white/[0.05] pl-4 pr-9 text-[13.5px] font-medium text-white outline-none transition hover:border-white/25 focus:border-white/40 [&>option]:bg-neutral-900"
+            className="h-10 appearance-none rounded-[10px] border border-white/10 bg-white/[0.05] pl-4 pr-9 text-[13.5px] font-medium text-white outline-none transition hover:border-white/25 focus:border-white/40 [&>option]:bg-neutral-900"
             aria-label="Minimum rating"
           >
             {RATING_OPTS.map((o) => (
@@ -189,10 +189,10 @@ export function GenreClient({
       ) : null}
 
       {loading && films.length === 0 ? (
-        <div className="mt-8 grid grid-cols-2 gap-x-3.5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6" aria-hidden>
+        <div className="mt-8 grid grid-cols-2 gap-x-2.5 gap-y-7 sm:gap-x-3.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6" aria-hidden>
           {Array.from({ length: 12 }).map((_, i) => (
             <div key={i}>
-              <div className="aspect-[2/3] animate-pulse rounded-xl bg-white/[0.045]" />
+              <div className="aspect-[2/3] animate-pulse rounded-md bg-white/[0.045] sm:rounded-lg" />
               <div className="mt-2.5 h-3.5 w-3/4 animate-pulse rounded bg-white/[0.05]" />
               <div className="mt-1.5 h-3 w-1/2 animate-pulse rounded bg-white/[0.04]" />
             </div>
@@ -204,7 +204,7 @@ export function GenreClient({
         </p>
       ) : (
         <div className={cn("transition-opacity duration-300", loading && "opacity-50")}>
-          <div className="search-in mt-8 grid grid-cols-2 gap-x-3.5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+          <div className="search-in mt-8 grid grid-cols-2 gap-x-2.5 gap-y-7 sm:gap-x-3.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
             {films.map((film) => (
               <FilmCard key={film.slug} film={film} />
             ))}
@@ -215,7 +215,7 @@ export function GenreClient({
                 type="button"
                 onClick={loadMore}
                 disabled={loading}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-6 text-[13.5px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08] disabled:opacity-50"
+                className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-white/15 bg-white/[0.04] px-6 text-[13.5px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08] disabled:opacity-50"
               >
                 {loading ? <Loader2 size={15} className="animate-spin" /> : null}
                 Load more

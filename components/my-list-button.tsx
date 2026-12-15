@@ -37,7 +37,7 @@ export function MyListButton({
         aria-label={active ? `Remove ${title} from your list` : `Add ${title} to your list`}
         title={active ? "In My List" : "Add to My List"}
         className={cn(
-          "grid h-12 w-12 place-items-center rounded-full border backdrop-blur-md transition duration-200 active:scale-95",
+          "grid h-12 w-12 place-items-center rounded-[10px] border backdrop-blur-md transition duration-200 active:scale-95",
           active
             ? "border-white bg-white text-black"
             : "border-white/30 bg-black/35 text-white hover:border-white/60 hover:bg-black/55",
@@ -55,7 +55,7 @@ export function MyListButton({
       aria-pressed={active}
       aria-label={active ? `Remove ${title} from your list` : `Add ${title} to your list`}
       className={cn(
-        "inline-flex h-12 items-center gap-2 rounded-full border px-6 text-[15px] font-semibold backdrop-blur-md transition duration-200 active:scale-[0.98]",
+        "inline-flex h-12 items-center gap-2 rounded-[10px] border px-6 text-[15px] font-semibold backdrop-blur-md transition duration-200 active:scale-[0.98]",
         active
           ? "border-white bg-white text-black"
           : "border-white/30 bg-black/35 text-white hover:border-white/60 hover:bg-black/55",

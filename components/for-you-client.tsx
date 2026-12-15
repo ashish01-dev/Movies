@@ -201,22 +201,22 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
 
   return (
     <div className="fade-up fixed inset-0 z-[80] overflow-y-auto bg-black text-white">
-      <div aria-hidden className="pointer-events-none fixed -top-32 left-1/2 h-96 w-[640px] -translate-x-1/2 rounded-full bg-sky-500/10 blur-3xl" />
-      <div aria-hidden className="pointer-events-none fixed -bottom-40 right-[10%] h-80 w-80 rounded-full bg-violet-600/10 blur-3xl" />
+      <div aria-hidden className="pointer-events-none fixed -top-32 left-1/2 h-96 w-[640px] -translate-x-1/2 rounded-[10px] bg-sky-500/10 blur-3xl" />
+      <div aria-hidden className="pointer-events-none fixed -bottom-40 right-[10%] h-80 w-80 rounded-[10px] bg-violet-600/10 blur-3xl" />
 
       <div className="relative mx-auto flex min-h-full w-full max-w-[1100px] flex-col px-5 pb-20 pt-6 sm:px-8">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-2 text-[15px] font-semibold">
             <Rocket size={18} className="fill-white text-white" aria-hidden />
             Amovies<span className="text-sky-300">.</span>
-            <span className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-neutral-300">
+            <span className="ml-1 inline-flex items-center gap-1.5 rounded-[10px] border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-neutral-300">
               <Sparkles size={11} className="text-sky-300" /> For You
             </span>
           </span>
           <Link
             href="/discover"
             aria-label="Close For You"
-            className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/[0.04] text-white/80 transition hover:border-white/40 hover:text-white active:scale-95"
+            className="grid h-10 w-10 place-items-center rounded-[10px] border border-white/15 bg-white/[0.04] text-white/80 transition hover:border-white/40 hover:text-white active:scale-95"
           >
             <X size={17} />
           </Link>
@@ -228,7 +228,7 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
               {[0, 1, 2, 3].map((i) => (
                 <span
                   key={i}
-                  className={cn("h-1.5 rounded-full transition-all duration-500", i === step ? "w-8 bg-white" : i < step ? "w-4 bg-white/50" : "w-4 bg-white/15")}
+                  className={cn("h-1.5 rounded-[10px] transition-all duration-500", i === step ? "w-8 bg-white" : i < step ? "w-4 bg-white/50" : "w-4 bg-white/15")}
                 />
               ))}
             </div>
@@ -255,7 +255,7 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
                       key={idea}
                       type="button"
                       onClick={() => setText(idea)}
-                      className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[12.5px] text-neutral-300 transition hover:border-white/30 hover:text-white active:scale-[0.97]"
+                      className="rounded-[10px] border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[12.5px] text-neutral-300 transition hover:border-white/30 hover:text-white active:scale-[0.97]"
                     >
                       {idea}
                     </button>
@@ -299,7 +299,7 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
                         onClick={() => setGenre(g)}
                         aria-pressed={active}
                         className={cn(
-                          "rounded-full border px-4 py-2 text-[13.5px] font-medium transition duration-200 active:scale-[0.97]",
+                          "rounded-[10px] border px-4 py-2 text-[13.5px] font-medium transition duration-200 active:scale-[0.97]",
                           active
                             ? "border-white bg-white text-black"
                             : "border-white/12 bg-white/[0.04] text-neutral-300 hover:border-white/30 hover:text-white",
@@ -335,7 +335,7 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
                 <button
                   type="button"
                   onClick={() => setStep(step - 1)}
-                  className="inline-flex h-11 items-center gap-1.5 rounded-full border border-white/15 px-5 text-[13.5px] font-medium text-neutral-300 transition hover:border-white/35 hover:text-white active:scale-[0.97]"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-white/15 px-5 text-[13.5px] font-medium text-neutral-300 transition hover:border-white/35 hover:text-white active:scale-[0.97]"
                 >
                   <ArrowLeft size={15} /> Back
                 </button>
@@ -351,7 +351,7 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
                 <button
                   type="button"
                   onClick={() => (step < 3 ? setStep(step + 1) : startThinking())}
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[14px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
+                  className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-white px-6 text-[14px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
                 >
                   {step < 3 ? (
                     <>
@@ -371,9 +371,9 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
         {stage === "thinking" && (
           <div className="mx-auto flex w-full max-w-[520px] flex-1 flex-col items-center justify-center py-16">
             <div className="relative grid h-36 w-36 place-items-center" aria-hidden>
-              <span className="absolute inset-0 animate-pulse rounded-full bg-sky-500/25 blur-2xl" style={{ animationDuration: "2.4s" }} />
-              <span className="absolute inset-3 animate-pulse rounded-full bg-violet-500/20 blur-xl" style={{ animationDuration: "3.2s" }} />
-              <span className="glass-surface relative grid h-20 w-20 place-items-center rounded-full text-sky-300">
+              <span className="absolute inset-0 animate-pulse rounded-[10px] bg-sky-500/25 blur-2xl" style={{ animationDuration: "2.4s" }} />
+              <span className="absolute inset-3 animate-pulse rounded-[10px] bg-violet-500/20 blur-xl" style={{ animationDuration: "3.2s" }} />
+              <span className="glass-surface relative grid h-20 w-20 place-items-center rounded-[10px] text-sky-300">
                 <Sparkles size={30} className="animate-pulse" />
               </span>
             </div>
@@ -393,9 +393,9 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
                 );
               })}
             </ul>
-            <div className="mt-8 h-1 w-full max-w-[320px] overflow-hidden rounded-full bg-white/[0.08]" aria-hidden>
+            <div className="mt-8 h-1 w-full max-w-[320px] overflow-hidden rounded-[10px] bg-white/[0.08]" aria-hidden>
               <div
-                className="h-full rounded-full bg-gradient-to-r from-sky-400 to-violet-400 transition-all duration-500"
+                className="h-full rounded-[10px] bg-gradient-to-r from-sky-400 to-violet-400 transition-all duration-500"
                 style={{ width: `${Math.round((revealed / Math.max(1, messages.length)) * 100)}%` }}
               />
             </div>
@@ -414,12 +414,12 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
                 {[mood ? MOODS.find((m) => m.value === mood)?.label : null, genre && genre !== "Any genre" ? genre : null, LENGTHS.find((l) => l.value === length)?.label]
                   .filter(Boolean)
                   .map((chip) => (
-                    <span key={chip as string} className="rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-[11.5px] font-medium text-neutral-300">
+                    <span key={chip as string} className="rounded-[10px] border border-white/12 bg-white/[0.05] px-3 py-1 text-[11.5px] font-medium text-neutral-300">
                       {chip}
                     </span>
                   ))}
                 {personal.topGenres.length > 0 ? (
-                  <span className="rounded-full border border-sky-300/25 bg-sky-400/10 px-3 py-1 text-[11.5px] font-medium text-sky-200">
+                  <span className="rounded-[10px] border border-sky-300/25 bg-sky-400/10 px-3 py-1 text-[11.5px] font-medium text-sky-200">
                     Tuned to your {personal.topGenres[0]} streak
                   </span>
                 ) : null}
@@ -442,13 +442,13 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
               <button
                 type="button"
                 onClick={reset}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[14px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
+                className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-white px-6 text-[14px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
               >
                 <RotateCcw size={15} /> Start over
               </button>
               <Link
                 href="/discover"
-                className="inline-flex h-11 items-center rounded-full border border-white/15 px-6 text-[14px] font-medium text-neutral-200 transition hover:border-white/40 hover:text-white"
+                className="inline-flex h-11 items-center rounded-[10px] border border-white/15 px-6 text-[14px] font-medium text-neutral-200 transition hover:border-white/40 hover:text-white"
               >
                 Browse everything
               </Link>

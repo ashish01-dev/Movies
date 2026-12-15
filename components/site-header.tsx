@@ -112,7 +112,7 @@ export function SiteHeader() {
     <>
       <header className="fixed inset-x-0 top-0 z-50">
         {/* Transparent at all times: only the floating pills themselves are visible. */}
-        <div className="relative mx-auto flex h-[72px] max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+        <div className="relative mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-5 sm:h-[72px] sm:px-8 lg:px-12">
           <div
             className={cn(
               "shrink-0 overflow-hidden transition-all duration-300 ease-out",
@@ -125,7 +125,7 @@ export function SiteHeader() {
 
           <nav aria-label="Primary" className="absolute left-1/2 hidden -translate-x-1/2 lg:block">
             <div className="relative">
-              <span aria-hidden className="pointer-events-none absolute -top-[5px] left-[16%] right-[16%] z-10 h-[8px] rounded-full bg-white/70 blur-[3px]" />
+              <span aria-hidden className="pointer-events-none absolute -top-[5px] left-[16%] right-[16%] z-10 h-[8px] rounded-[10px] bg-white/70 blur-[3px]" />
               <GlassButtonGroup aria-label="Primary" size="lg" material="tinted" className="bg-[#0d1114]/85 text-white">
                 {NAV.map((link) => {
                   const active = isActive(link.href, link.label);
@@ -138,7 +138,7 @@ export function SiteHeader() {
                       >
                         {link.label}
                         {link.label === "List" && ids.length > 0 ? (
-                          <span className="ml-1.5 inline-grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 align-middle text-[9px] font-bold text-black">
+                          <span className="ml-1.5 inline-grid h-4 min-w-4 place-items-center rounded-[10px] bg-white px-1 align-middle text-[9px] font-bold text-black">
                             {ids.length}
                           </span>
                         ) : null}
@@ -152,7 +152,7 @@ export function SiteHeader() {
 
           <div className="flex shrink-0 items-center gap-2">
             <div className="relative">
-              <span aria-hidden className="pointer-events-none absolute -top-[5px] left-[22%] right-[22%] z-10 h-[8px] rounded-full bg-white/70 blur-[3px]" />
+              <span aria-hidden className="pointer-events-none absolute -top-[5px] left-[22%] right-[22%] z-10 h-[8px] rounded-[10px] bg-white/70 blur-[3px]" />
               <GlassButtonGroup aria-label="Quick actions" size="lg" material="tinted" className="bg-[#0d1114]/85 text-white">
                 <GlassButtonGroupItem onClick={open} aria-label="Search (Ctrl K)" className="w-11 !px-0">
                   <Search />
@@ -194,7 +194,7 @@ export function SiteHeader() {
               <button
                 type="button"
                 aria-label={user ? `Account menu for ${user.name}` : "Account menu — sign in"}
-                className="glass-surface grid h-12 w-12 shrink-0 place-items-center rounded-full transition hover:brightness-125 active:scale-95"
+                className="glass-surface grid h-12 w-12 shrink-0 place-items-center rounded-[10px] transition hover:brightness-125 active:scale-95"
                 onPointerEnter={preloadProfile}
                 onFocus={preloadProfile}
                 onClick={() => {
@@ -206,7 +206,7 @@ export function SiteHeader() {
                   {user ? (
                     <PersonAvatar name={user.name} className="h-8 w-8 text-[11px]" />
                   ) : (
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-brass to-brass-dim text-void">
+                    <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-gradient-to-br from-brass to-brass-dim text-void">
                       <UserRound size={15} strokeWidth={2.2} />
                     </span>
                   )}
@@ -250,13 +250,13 @@ export function SiteHeader() {
                   aria-label="New episode notifications"
                   onClick={() => updateSettings({ episodeNotifications: !settings.episodeNotifications })}
                   className={cn(
-                    "relative h-7 w-[46px] shrink-0 rounded-full transition duration-200",
+                    "relative h-7 w-[46px] shrink-0 rounded-[10px] transition duration-200",
                     settings.episodeNotifications ? "bg-white" : "bg-white/[0.15]",
                   )}
                 >
                   <span
                     className={cn(
-                      "absolute top-1 h-5 w-5 rounded-full transition-all duration-200",
+                      "absolute top-1 h-5 w-5 rounded-[10px] transition-all duration-200",
                       settings.episodeNotifications ? "left-[24px] bg-black" : "left-1 bg-neutral-300",
                     )}
                   />
@@ -284,11 +284,11 @@ export function SiteHeader() {
       {/* Mobile/tablet floating glass tab bar — same frosted glass as the top nav */}
       <nav
         aria-label="Mobile"
-        className="fixed inset-x-3 bottom-3 z-40 lg:hidden"
+        className="fixed inset-x-2 bottom-2 z-40 lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="relative mx-auto w-full max-w-[440px]">
-          <span aria-hidden className="pointer-events-none absolute -top-[5px] left-[18%] right-[18%] z-10 h-[8px] rounded-full bg-white/70 blur-[3px]" />
+        <div className="relative mx-auto w-full max-w-[400px]">
+          <span aria-hidden className="pointer-events-none absolute -top-[4px] left-[20%] right-[20%] z-10 h-[6px] rounded-[10px] bg-white/70 blur-[3px]" />
           <GlassButtonGroup aria-label="Mobile" size="lg" material="tinted" className="w-full bg-[#0d1114]/85 text-white">
             {NAV.map((link) => {
               const Icon = link.icon;
@@ -299,14 +299,14 @@ export function SiteHeader() {
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium",
+                      "flex flex-col items-center justify-center gap-[3px] py-1 text-[9px] font-medium leading-none",
                       active ? "text-white" : "text-white/60 hover:text-white",
                     )}
                   >
                     <span className="relative">
-                      <Icon size={19} className={active ? "fill-white/25" : undefined} />
+                      <Icon size={17} className={active ? "fill-white/25" : undefined} />
                       {link.label === "List" && ids.length > 0 ? (
-                        <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 text-[8px] font-bold text-black">
+                        <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-[10px] bg-white px-1 text-[8px] font-bold text-black">
                           {ids.length}
                         </span>
                       ) : null}

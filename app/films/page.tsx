@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default async function FilmsPage() {
   const films = await getFilms();
   return (
-    <main className="pb-24 pt-32 sm:pt-36">
+    <main className="pb-24 pt-24 sm:pt-36">
       <div className="shell">
         <h1 className="text-[34px] font-bold tracking-tight text-white sm:text-[40px]">Movies &amp; Series</h1>
         <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-neutral-400">

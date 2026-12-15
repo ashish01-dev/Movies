@@ -90,7 +90,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
       </div>
 
       {!noticeOff ? (
-        <div className="absolute bottom-6 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-3 rounded-full border border-white/[0.14] bg-black/60 py-2.5 pl-5 pr-3 text-[13px] text-white/85 backdrop-blur-xl xl:flex">
+        <div className="absolute bottom-6 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-3 rounded-[10px] border border-white/[0.14] bg-black/60 py-2.5 pl-5 pr-3 text-[13px] text-white/85 backdrop-blur-xl xl:flex">
           <Rocket size={15} className="fill-white text-white" aria-hidden />
           <span>
             <strong className="font-semibold text-white">Demo catalog</strong> — connect your streaming server to go live
@@ -99,14 +99,14 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
             type="button"
             onClick={() => setNoticeOff(true)}
             aria-label="Dismiss notice"
-            className="grid h-7 w-7 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
+            className="grid h-7 w-7 place-items-center rounded-[10px] text-white/60 transition hover:bg-white/10 hover:text-white"
           >
             <X size={14} />
           </button>
         </div>
       ) : null}
 
-      <div className="shell relative z-10 w-full pb-12 pt-28 sm:pb-14 sm:pt-40">
+      <div className="shell relative z-10 w-full pb-10 pt-24 sm:pb-14 sm:pt-40">
         <div key={film.slug} className="fade-up max-w-[680px]">
           <h1 className="sr-only">{film.title}</h1>
           {film.logo ? (
@@ -121,7 +121,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
               />
             </div>
           ) : (
-            <p aria-hidden className="text-[clamp(2.7rem,6.5vw,5.6rem)] font-extrabold leading-[0.98] tracking-[-0.03em] text-white [text-shadow:0_4px_30px_rgba(0,0,0,0.45)]">
+            <p aria-hidden className="max-w-[16ch] break-words text-[clamp(2.3rem,9vw,5.6rem)] font-extrabold leading-[1.0] tracking-[-0.03em] text-white [text-shadow:0_4px_30px_rgba(0,0,0,0.45)]">
               {film.title}
             </p>
           )}
@@ -138,23 +138,23 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
             <span className="text-[13px] font-medium text-white/90">{film.genres.join(", ")}</span>
           </div>
 
-          <p className="mt-3.5 line-clamp-2 max-w-[620px] text-[15px] leading-relaxed text-white/85 [text-shadow:0_2px_16px_rgba(0,0,0,0.85)]">
+          <p className="mt-3 line-clamp-2 max-w-[620px] text-[14px] leading-relaxed text-white/85 [text-shadow:0_2px_16px_rgba(0,0,0,0.85)] sm:mt-3.5 sm:text-[15px]">
             {film.synopsis}
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-2.5">
+          <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-6 sm:gap-2.5">
             <button
               type="button"
               onClick={() => openPlayer(film)}
               aria-label={`Play ${film.title}`}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98]"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-white px-5 text-[14px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98] sm:h-11 sm:px-6 sm:text-[15px]"
             >
               <Play size={17} className="fill-current" />
               {isSeries ? "Play S1 E1" : "Play"}
             </button>
             <Link
               href={`/film/${film.slug}`}
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-white/35 bg-black/55 px-5 text-[15px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_30px_-12px_rgba(0,0,0,0.7)] backdrop-blur-md transition duration-200 hover:border-white/65 hover:bg-black/70 active:scale-[0.98]"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-white/35 bg-black/55 px-4 text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_30px_-12px_rgba(0,0,0,0.7)] backdrop-blur-md transition duration-200 hover:border-white/65 hover:bg-black/70 active:scale-[0.98] sm:h-11 sm:px-5 sm:text-[15px]"
             >
               <Info size={17} />
               More info
@@ -166,7 +166,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
               aria-label={inList ? `Remove ${film.title} from your list` : `Add ${film.title} to your list`}
               title={inList ? "In My List" : "Add to My List"}
               className={cn(
-                "grid h-11 w-11 place-items-center rounded-full border backdrop-blur-md transition duration-200 active:scale-95",
+                "grid h-10 w-10 place-items-center rounded-[10px] border backdrop-blur-md transition duration-200 active:scale-95 sm:h-11 sm:w-11",
                 inList
                   ? "border-white bg-white text-black"
                   : "border-white/30 bg-black/35 text-white hover:border-white/60 hover:bg-black/55",
@@ -191,7 +191,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
                   aria-label={`Show ${item.title}`}
                   onClick={() => select(itemIndex)}
                   className={cn(
-                    "relative h-[3px] overflow-hidden rounded-full bg-white/30 transition-all duration-300",
+                    "relative h-[3px] overflow-hidden rounded-[10px] bg-white/30 transition-all duration-300",
                     active ? "w-14" : "w-8 hover:bg-white/50",
                   )}
                 >
@@ -216,7 +216,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
               type="button"
               onClick={() => select(index - 1)}
               aria-label="Previous featured title"
-              className="grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-black/35 text-white/80 backdrop-blur transition hover:border-white/50 hover:text-white"
+              className="grid h-9 w-9 place-items-center rounded-[10px] border border-white/20 bg-black/35 text-white/80 backdrop-blur transition hover:border-white/50 hover:text-white"
             >
               <ChevronLeft size={17} />
             </button>
@@ -224,7 +224,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
               type="button"
               onClick={() => select(index + 1)}
               aria-label="Next featured title"
-              className="grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-black/35 text-white/80 backdrop-blur transition hover:border-white/50 hover:text-white"
+              className="grid h-9 w-9 place-items-center rounded-[10px] border border-white/20 bg-black/35 text-white/80 backdrop-blur transition hover:border-white/50 hover:text-white"
             >
               <ChevronRight size={17} />
             </button>

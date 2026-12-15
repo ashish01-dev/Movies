@@ -28,7 +28,7 @@ export function ShareButton({ title }: { title: string; size?: "md" | "lg" | "xl
       type="button"
       onClick={() => void share()}
       aria-label={`Share ${title}`}
-      className="grid h-12 w-12 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-95"
+      className="grid h-12 w-12 place-items-center rounded-[10px] border border-white/30 bg-black/35 text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-95"
     >
       {copied ? <Check size={18} /> : <Share2 size={18} />}
     </button>

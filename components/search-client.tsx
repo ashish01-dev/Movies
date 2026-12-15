@@ -63,10 +63,10 @@ function aiResults(films: Film[], q: string): Film[] {
 
 function SkeletonCards({ count = 12 }: { count?: number }) {
   return (
-    <div className="mt-5 grid grid-cols-2 gap-x-3.5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" aria-hidden>
+    <div className="mt-5 grid grid-cols-2 gap-x-2.5 gap-y-7 sm:gap-x-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" aria-hidden>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i}>
-          <div className="aspect-[2/3] animate-pulse rounded-xl bg-white/[0.045]" />
+          <div className="aspect-[2/3] animate-pulse rounded-md bg-white/[0.045] sm:rounded-lg" />
           <div className="mt-2.5 h-3.5 w-3/4 animate-pulse rounded bg-white/[0.05]" />
           <div className="mt-1.5 h-3 w-1/2 animate-pulse rounded bg-white/[0.04]" />
         </div>
@@ -358,7 +358,7 @@ export function SearchClient({ films }: { films: Film[] }) {
             }}
             aria-pressed={mode === t.value}
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-[13.5px] font-medium transition duration-200",
+              "inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-4 text-[13.5px] font-medium transition duration-200",
               mode === t.value
                 ? "border-white/25 bg-white/[0.12] text-white"
                 : "border-white/10 bg-white/[0.03] text-neutral-400 hover:border-white/25 hover:text-white",
@@ -398,7 +398,7 @@ export function SearchClient({ films }: { films: Film[] }) {
                   key={term}
                   type="button"
                   onClick={() => setQuery(term)}
-                  className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12.5px] text-neutral-300 transition hover:border-white/30 hover:text-white"
+                  className="rounded-[10px] border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12.5px] text-neutral-300 transition hover:border-white/30 hover:text-white"
                 >
                   {term}
                 </button>
@@ -428,7 +428,7 @@ export function SearchClient({ films }: { films: Film[] }) {
               key={film.slug}
               type="button"
               onClick={() => setQuery(film.title)}
-              className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12.5px] text-neutral-300 transition hover:border-white/30 hover:text-white"
+              className="rounded-[10px] border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12.5px] text-neutral-300 transition hover:border-white/30 hover:text-white"
             >
               {film.title}
             </button>
@@ -469,7 +469,7 @@ export function SearchClient({ films }: { films: Film[] }) {
                 <button
                   type="button"
                   onClick={() => setMode("people")}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 text-[13px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08]"
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-white/15 bg-white/[0.04] px-5 text-[13px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08]"
                 >
                   <User size={14} /> {remoteTotal} people match — view them
                 </button>
@@ -477,7 +477,7 @@ export function SearchClient({ films }: { films: Film[] }) {
             </div>
           ) : (
             <div className={cn("transition-opacity duration-300", loading && remoteFilms.length > 0 && "opacity-50")}>
-              <div key={`${trimmedQuery}-${remotePage}`} className="search-in mt-5 grid grid-cols-2 gap-x-3.5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+              <div key={`${trimmedQuery}-${remotePage}`} className="search-in mt-5 grid grid-cols-2 gap-x-2.5 gap-y-7 sm:gap-x-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
                 {titleResults.map((film, idx) => (
                   <FilmCard
                     key={film.slug}
@@ -493,7 +493,7 @@ export function SearchClient({ films }: { films: Film[] }) {
                     type="button"
                     onClick={loadMoreTitles}
                     disabled={loading}
-                    className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-6 text-[13.5px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08] disabled:opacity-50"
+                    className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-white/15 bg-white/[0.04] px-6 text-[13.5px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08] disabled:opacity-50"
                   >
                     {loading ? <Loader2 size={15} className="animate-spin" /> : null}
                     Load more
@@ -518,7 +518,7 @@ export function SearchClient({ films }: { films: Film[] }) {
               </button>
               <h2 className="mt-4 text-[22px] font-semibold text-white">{person}</h2>
               <p className="mt-1 text-[13px] text-neutral-500">{personFilms.length} titles in the catalog</p>
-              <div className="mt-6 grid grid-cols-2 gap-x-3.5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+              <div className="mt-6 grid grid-cols-2 gap-x-2.5 gap-y-7 sm:gap-x-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
                 {personFilms.map((film) => (
                   <FilmCard key={film.slug} film={film} />
                 ))}
@@ -546,7 +546,7 @@ export function SearchClient({ films }: { films: Film[] }) {
                       className="flex items-center gap-3.5 rounded-xl border border-white/[0.07] bg-white/[0.03] p-3.5 transition hover:border-white/[0.18] hover:bg-white/[0.05]"
                     >
                       {p.profile ? (
-                        <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full ring-1 ring-white/10">
+                        <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[10px] ring-1 ring-white/10">
                           <Image src={p.profile} alt="" fill sizes="44px" className="object-cover" />
                         </span>
                       ) : (
@@ -599,7 +599,7 @@ export function SearchClient({ films }: { films: Film[] }) {
                 type="button"
                 onClick={() => setAiQuery(prompt)}
                 className={cn(
-                  "rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition duration-200",
+                  "rounded-[10px] border px-3.5 py-1.5 text-[12.5px] font-medium transition duration-200",
                   aiQuery === prompt
                     ? "border-white bg-white text-black"
                     : "border-white/10 bg-white/[0.04] text-neutral-400 hover:border-white/25 hover:text-white",
@@ -628,7 +628,7 @@ export function SearchClient({ films }: { films: Film[] }) {
                   <div
                     key={aiQuery}
                     className={cn(
-                      "search-in grid grid-cols-2 gap-x-3.5 gap-y-8 transition-opacity duration-500 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6",
+                      "search-in grid grid-cols-2 gap-x-2.5 gap-y-7 sm:gap-x-3.5 transition-opacity duration-500 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6",
                       aiLoading && "opacity-50",
                     )}
                   >

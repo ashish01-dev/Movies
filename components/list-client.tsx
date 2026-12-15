@@ -112,7 +112,7 @@ export function ListClient({ films }: { films: Film[] }) {
               <Icon size={17} />
               {t.label}
               {t.value === "watchlist" && ids.length > 0 ? (
-                <span className="rounded-full bg-white/[0.12] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                <span className="rounded-[10px] bg-white/[0.12] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
                   {ids.length}
                 </span>
               ) : null}
@@ -159,16 +159,16 @@ export function ListClient({ films }: { films: Film[] }) {
                   onChange={(e) => setFolderName(e.target.value)}
                   placeholder="Folder name"
                   aria-label="Folder name"
-                  className="h-10 w-48 rounded-full border border-white/15 bg-white/[0.05] px-4 text-[13.5px] text-white placeholder:text-neutral-500 outline-none focus:border-white/35"
+                  className="h-10 w-48 rounded-[10px] border border-white/15 bg-white/[0.05] px-4 text-[13.5px] text-white placeholder:text-neutral-500 outline-none focus:border-white/35"
                 />
-                <button type="submit" className="h-10 rounded-full bg-white px-4 text-[13px] font-semibold text-black transition hover:bg-white/85">
+                <button type="submit" className="h-10 rounded-[10px] bg-white px-4 text-[13px] font-semibold text-black transition hover:bg-white/85">
                   Create
                 </button>
                 <button
                   type="button"
                   onClick={() => setCreating(false)}
                   aria-label="Cancel"
-                  className="grid h-10 w-10 place-items-center rounded-full border border-white/15 text-white/70 transition hover:text-white"
+                  className="grid h-10 w-10 place-items-center rounded-[10px] border border-white/15 text-white/70 transition hover:text-white"
                 >
                   <X size={15} />
                 </button>
@@ -177,7 +177,7 @@ export function ListClient({ films }: { films: Film[] }) {
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-white px-4 text-[13px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
               >
                 <Plus size={15} strokeWidth={2.5} /> New folder
               </button>
@@ -207,7 +207,7 @@ export function ListClient({ films }: { films: Film[] }) {
                       persistFolders(folders.filter((f) => f.id !== folder.id));
                       toast("Folder deleted", { description: folder.name });
                     }}
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-neutral-500 transition hover:bg-white/[0.06] hover:text-red-400"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-neutral-500 transition hover:bg-white/[0.06] hover:text-red-400"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -252,7 +252,7 @@ export function ListClient({ films }: { films: Film[] }) {
                         clearProgress(slug);
                         toast("Removed from history", { description: film.title });
                       }}
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-neutral-500 transition hover:bg-white/[0.06] hover:text-red-400"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-neutral-500 transition hover:bg-white/[0.06] hover:text-red-400"
                     >
                       <Trash2 size={16} />
                     </button>

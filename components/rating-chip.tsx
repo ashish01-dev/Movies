@@ -29,7 +29,7 @@ export function RatingChips({
       </span>
       <span aria-hidden className="text-white/35">•</span>
       <span className="inline-flex items-center gap-1.5" title="Rotten Tomatoes critics score">
-        <span className="h-3.5 w-3.5 rounded-full bg-[#fa320a] ring-2 ring-white/20" aria-hidden />
+        <span className="h-3.5 w-3.5 rounded-[10px] bg-[#fa320a] ring-2 ring-white/20" aria-hidden />
         {r.rottenTomatoes}%
       </span>
       <span aria-hidden className="text-white/35">•</span>
@@ -85,7 +85,7 @@ export function RatingsPanel({ film }: { film: Film }) {
         <div key={row.label} className="flex items-baseline justify-between gap-4 py-3">
           <div>
             <p className="flex items-center gap-2 text-[13px] font-medium text-white">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: row.dot }} aria-hidden />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-[10px]" style={{ backgroundColor: row.dot }} aria-hidden />
               {row.label}
             </p>
             <p className="mt-0.5 pl-3.5 text-[11.5px] text-neutral-500">{row.detail}</p>

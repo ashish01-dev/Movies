@@ -59,13 +59,13 @@ function SwitchBtn({ checked, onChange, label }: { checked: boolean; onChange: (
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative h-7 w-[46px] shrink-0 rounded-full transition duration-200 active:scale-95",
+        "relative h-7 w-[46px] shrink-0 rounded-[10px] transition duration-200 active:scale-95",
         checked ? "bg-white" : "bg-white/[0.15]",
       )}
     >
       <span
         className={cn(
-          "absolute top-1 h-5 w-5 rounded-full transition-all duration-200",
+          "absolute top-1 h-5 w-5 rounded-[10px] transition-all duration-200",
           checked ? "left-[24px] bg-black" : "left-1 bg-neutral-300",
         )}
       />
@@ -176,7 +176,7 @@ export function SettingsClient() {
         {user ? (
           <PersonAvatar name={user.name} className="h-12 w-12 text-[15px]" />
         ) : (
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-white/[0.07] text-neutral-300">
+          <span className="grid h-12 w-12 place-items-center rounded-[10px] bg-white/[0.07] text-neutral-300">
             <UserRound size={20} />
           </span>
         )}
@@ -193,7 +193,7 @@ export function SettingsClient() {
               signOut();
               toast("Signed out");
             }}
-            className="h-10 rounded-full border border-white/20 px-5 text-[13.5px] font-semibold text-white transition hover:border-white/50 active:scale-[0.98]"
+            className="h-10 rounded-[10px] border border-white/20 px-5 text-[13.5px] font-semibold text-white transition hover:border-white/50 active:scale-[0.98]"
           >
             Sign out
           </button>
@@ -201,7 +201,7 @@ export function SettingsClient() {
           <button
             type="button"
             onClick={openSignIn}
-            className="h-10 rounded-full bg-white px-5 text-[13.5px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
+            className="h-10 rounded-[10px] bg-white px-5 text-[13.5px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
           >
             Sign in
           </button>
@@ -209,7 +209,7 @@ export function SettingsClient() {
       </div>
 
       {/* Tabs */}
-      <div className="no-scrollbar mt-5 flex gap-1 overflow-x-auto rounded-full border border-white/[0.08] bg-black/50 p-1" role="tablist" aria-label="Settings sections">
+      <div className="no-scrollbar mt-5 flex gap-1 overflow-x-auto rounded-[10px] border border-white/[0.08] bg-black/50 p-1" role="tablist" aria-label="Settings sections">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = tab === t.value;
@@ -221,7 +221,7 @@ export function SettingsClient() {
               aria-selected={active}
               onClick={() => setTab(t.value)}
               className={cn(
-                "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition duration-200",
+                "inline-flex h-10 shrink-0 items-center gap-2 rounded-[10px] px-4 text-[14px] font-medium transition duration-200",
                 active ? "bg-white/[0.14] text-white" : "text-white/55 hover:text-white",
               )}
             >
@@ -287,14 +287,14 @@ export function SettingsClient() {
                     aria-pressed={settings.accent === a.hex}
                     onClick={() => updateSettings({ accent: a.hex })}
                     className={cn(
-                      "h-9 w-9 rounded-full transition duration-200 hover:scale-110 active:scale-95",
+                      "h-9 w-9 rounded-[10px] transition duration-200 hover:scale-110 active:scale-95",
                       settings.accent === a.hex && "ring-2 ring-white ring-offset-2 ring-offset-black",
                     )}
                     style={{ backgroundColor: a.hex }}
                   />
                 ))}
                 <label
-                  className="relative grid h-9 w-9 cursor-pointer place-items-center rounded-full transition hover:scale-110"
+                  className="relative grid h-9 w-9 cursor-pointer place-items-center rounded-[10px] transition hover:scale-110"
                   style={{ background: "conic-gradient(#f87171,#fbbf24,#4ade80,#22d3ee,#a78bfa,#f472b6,#f87171)" }}
                   title="Custom color"
                 >
@@ -355,7 +355,7 @@ export function SettingsClient() {
                     onClick={() => moveSection(index, -1)}
                     disabled={index === 0}
                     aria-label={`Move ${meta?.label} up`}
-                    className="grid h-8 w-8 place-items-center rounded-full text-neutral-400 transition hover:bg-white/[0.07] hover:text-white disabled:opacity-25"
+                    className="grid h-8 w-8 place-items-center rounded-[10px] text-neutral-400 transition hover:bg-white/[0.07] hover:text-white disabled:opacity-25"
                   >
                     <ChevronUp size={16} />
                   </button>
@@ -364,7 +364,7 @@ export function SettingsClient() {
                     onClick={() => moveSection(index, 1)}
                     disabled={index === layout.length - 1}
                     aria-label={`Move ${meta?.label} down`}
-                    className="grid h-8 w-8 place-items-center rounded-full text-neutral-400 transition hover:bg-white/[0.07] hover:text-white disabled:opacity-25"
+                    className="grid h-8 w-8 place-items-center rounded-[10px] text-neutral-400 transition hover:bg-white/[0.07] hover:text-white disabled:opacity-25"
                   >
                     <ChevronDown size={16} />
                   </button>
@@ -373,7 +373,7 @@ export function SettingsClient() {
                     onClick={() => toggleSection(section.id)}
                     aria-pressed={!section.hidden}
                     aria-label={`${section.hidden ? "Show" : "Hide"} ${meta?.label}`}
-                    className="grid h-8 w-8 place-items-center rounded-full text-neutral-300 transition hover:bg-white/[0.07] hover:text-white"
+                    className="grid h-8 w-8 place-items-center rounded-[10px] text-neutral-300 transition hover:bg-white/[0.07] hover:text-white"
                   >
                     {section.hidden ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -483,7 +483,7 @@ export function SettingsClient() {
               <button
                 type="button"
                 onClick={clearHistory}
-                className="h-10 rounded-full border border-white/15 px-4 text-[13px] font-semibold text-white transition hover:border-red-400/60 hover:text-red-300 active:scale-[0.98]"
+                className="h-10 rounded-[10px] border border-white/15 px-4 text-[13px] font-semibold text-white transition hover:border-red-400/60 hover:text-red-300 active:scale-[0.98]"
               >
                 Clear history
               </button>
@@ -492,7 +492,7 @@ export function SettingsClient() {
               <button
                 type="button"
                 onClick={doReset}
-                className="h-10 rounded-full border border-white/15 px-4 text-[13px] font-semibold text-white transition hover:border-red-400/60 hover:text-red-300 active:scale-[0.98]"
+                className="h-10 rounded-[10px] border border-white/15 px-4 text-[13px] font-semibold text-white transition hover:border-red-400/60 hover:text-red-300 active:scale-[0.98]"
               >
                 Reset settings
               </button>

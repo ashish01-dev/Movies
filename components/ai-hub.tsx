@@ -42,7 +42,7 @@ export function AiHub({ titleCount, genreCount }: { titleCount: number; genreCou
   return (
     <div className="shell">
       <div className="mx-auto max-w-[720px] pt-4 text-center">
-        <span className="glass-surface inline-grid h-14 w-14 place-items-center rounded-full text-sky-300">
+        <span className="glass-surface inline-grid h-14 w-14 place-items-center rounded-[10px] text-sky-300">
           <Sparkles size={24} />
         </span>
         <h1 className="mt-5 text-[36px] font-medium tracking-tight text-white sm:text-[44px]">Meet Ariia</h1>
@@ -63,9 +63,9 @@ export function AiHub({ titleCount, genreCount }: { titleCount: number; genreCou
           return (
             <div
               key={feature.title}
-              className="group flex flex-col rounded-3xl border border-white/[0.08] bg-white/[0.03] p-6 transition duration-200 hover:border-white/[0.18] hover:bg-white/[0.05]"
+              className="group flex flex-col rounded-xl border border-white/[0.08] bg-white/[0.03] p-5 transition duration-200 hover:border-white/[0.18] hover:bg-white/[0.05] sm:p-6"
             >
-              <span className="glass-surface grid h-11 w-11 place-items-center rounded-full text-sky-300">
+              <span className="glass-surface grid h-11 w-11 place-items-center rounded-[10px] text-sky-300">
                 <Icon size={19} />
               </span>
               <h2 className="mt-4 text-[18px] font-medium text-white">{feature.title}</h2>
@@ -74,7 +74,7 @@ export function AiHub({ titleCount, genreCount }: { titleCount: number; genreCou
                 type="button"
                 onClick={(e) => runAction(feature.action, e.currentTarget)}
                 onMouseEnter={(e) => warmSweep(e.currentTarget)}
-                className="mt-5 inline-flex h-10 w-fit items-center gap-2 rounded-full bg-white px-5 text-[13.5px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
+                className="mt-5 inline-flex h-10 w-fit items-center gap-2 rounded-[10px] bg-white px-5 text-[13.5px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
               >
                 {feature.cta} <ArrowRight size={14} />
               </button>

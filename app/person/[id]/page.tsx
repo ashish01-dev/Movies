@@ -50,10 +50,10 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   )[0];
 
   return (
-    <main className="pb-24 pt-32 sm:pt-36">
+    <main className="pb-24 pt-24 sm:pt-36">
       <div className="shell">
         <div className="flex flex-col gap-7 sm:flex-row sm:gap-9">
-          <div className="relative mx-auto aspect-[3/4] w-[168px] shrink-0 overflow-hidden rounded-2xl ring-1 ring-white/12 sm:mx-0 sm:w-[208px]">
+          <div className="relative mx-auto aspect-[2/3] w-[172px] shrink-0 self-start overflow-hidden rounded-xl bg-[#121114] ring-1 ring-white/12 sm:mx-0 sm:w-[208px]">
             {person.profile ? (
               <Image src={person.profile} alt={person.name} fill priority sizes="208px" className="object-cover object-top" />
             ) : (
@@ -106,7 +106,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         </div>
 
         <section className="mt-14" aria-label="Filmography">
-          <h2 className="text-[22px] font-semibold tracking-tight text-white sm:text-2xl">Filmography</h2>
+          <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Filmography</h2>
           <p className="mt-1 text-[12.5px] text-neutral-500">Sorted by top rating first</p>
           <div className="mt-6">
             <PersonFilms movies={person.movies} series={person.series} />

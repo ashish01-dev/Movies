@@ -74,7 +74,7 @@ export function RankedRow({ films, title }: { films: Film[]; eyebrow?: string; t
             type="button"
             onClick={() => scroll(-1)}
             aria-label={`Scroll ${title} backward`}
-            className="absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/70 text-white opacity-70 backdrop-blur transition duration-200 hover:bg-black hover:opacity-100 focus-visible:opacity-100 md:grid"
+            className="absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-[10px] border border-white/15 bg-black/70 text-white opacity-70 backdrop-blur transition duration-200 hover:bg-black hover:opacity-100 focus-visible:opacity-100 md:grid"
           >
             <ChevronLeft size={18} />
           </button>
@@ -84,7 +84,7 @@ export function RankedRow({ films, title }: { films: Film[]; eyebrow?: string; t
             type="button"
             onClick={() => scroll(1)}
             aria-label={`Scroll ${title} forward`}
-            className="absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/70 text-white opacity-70 backdrop-blur transition duration-200 hover:bg-black hover:opacity-100 focus-visible:opacity-100 md:grid"
+            className="absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-[10px] border border-white/15 bg-black/70 text-white opacity-70 backdrop-blur transition duration-200 hover:bg-black hover:opacity-100 focus-visible:opacity-100 md:grid"
           >
             <ChevronRight size={18} />
           </button>

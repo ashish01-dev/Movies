@@ -159,7 +159,7 @@ export function DiscoverClient({ films }: { films: Film[] }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-[38px] font-extrabold tracking-tight text-white sm:text-[44px]">Discover</h1>
         <div className="flex items-center gap-2.5">
-          <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1" role="tablist" aria-label="Discover type">
+          <div className="flex rounded-[10px] border border-white/10 bg-white/[0.04] p-1" role="tablist" aria-label="Discover type">
             {(
               [
                 { value: "movie", label: "Movies" },
@@ -177,7 +177,7 @@ export function DiscoverClient({ films }: { films: Film[] }) {
                   setActiveCollection(null);
                 }}
                 className={cn(
-                  "rounded-full px-4 py-2 text-[14px] font-medium transition duration-200",
+                  "rounded-[10px] px-4 py-2 text-[14px] font-medium transition duration-200",
                   tab === t.value ? "bg-white/[0.16] text-white" : "text-white/55 hover:text-white",
                 )}
               >
@@ -188,7 +188,7 @@ export function DiscoverClient({ films }: { films: Film[] }) {
           <button
             type="button"
             onClick={surprise}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 text-[14px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08] active:scale-[0.98]"
+            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-white/15 bg-white/[0.04] px-4 text-[14px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08] active:scale-[0.98]"
           >
             <Shuffle size={16} /> Surprise me
           </button>
@@ -224,7 +224,7 @@ export function DiscoverClient({ films }: { films: Film[] }) {
                 value={collectionQuery}
                 onChange={(e) => setCollectionQuery(e.target.value)}
                 placeholder="Search collections…(e.g. Marvel, Star Wars, Harry Potter)"
-                className="h-12 w-full rounded-full border border-white/10 bg-white/[0.04] pl-11 pr-4 text-[14px] text-white placeholder:text-neutral-500 outline-none transition focus:border-white/35"
+                className="h-12 w-full rounded-[10px] border border-white/10 bg-white/[0.04] pl-11 pr-4 text-[14px] text-white placeholder:text-neutral-500 outline-none transition focus:border-white/35"
               />
             </label>
             <p className="mt-7 flex items-center gap-2 text-[15px] font-medium text-neutral-300">

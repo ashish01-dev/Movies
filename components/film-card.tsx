@@ -62,7 +62,7 @@ export function FilmCard({
         aria-label={`${film.title}, ${film.year}. View details`}
         className="block w-full cursor-pointer text-left"
       >
-        <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-[#111] ring-1 ring-white/[0.06] transition duration-300 group-hover:ring-white/[0.18]">
+        <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-[#121114] sm:rounded-lg">
           <Image
             src={film.poster}
             alt={`${film.title} poster`}
@@ -74,7 +74,7 @@ export function FilmCard({
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
           {film.badge ? (
-            <span className="absolute left-2 top-2 rounded-full bg-[#e50914] px-2 py-0.5 text-[10px] font-bold text-white shadow">
+            <span className="absolute left-2 top-2 rounded-[10px] bg-[#e50914] px-2 py-0.5 text-[10px] font-bold text-white shadow">
               {film.badge}
             </span>
           ) : null}
@@ -85,16 +85,17 @@ export function FilmCard({
           ) : null}
         </div>
 
-        <div className="mt-2.5 px-0.5">
-          <p className="truncate text-[14px] font-medium leading-snug text-white">{renderTitle()}</p>
-          <div className="mt-1 flex items-center justify-between gap-2 text-[12px] text-neutral-400">
-            <span className="truncate">
-              {film.year} • {isSeries ? "Series" : "Movie"}
-            </span>
+        <div className="mt-2">
+          <p className="truncate text-[13px] font-medium leading-[1.25] text-white">{renderTitle()}</p>
+          <div className="mt-[3px] flex items-center gap-1.5 text-[11.5px] text-neutral-500">
             <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-neutral-300 tabular-nums">
               <Star size={10} className="fill-[#f5c518] text-[#f5c518]" />
               {imdb.toFixed(1)}
             </span>
+            <span aria-hidden className="shrink-0">·</span>
+            <span className="shrink-0 tabular-nums">{film.year}</span>
+            <span aria-hidden className="shrink-0">·</span>
+            <span className="min-w-0 truncate uppercase tracking-[0.08em]">{isSeries ? "Series" : "Movie"}</span>
           </div>
         </div>
       </button>
@@ -106,7 +107,7 @@ export function FilmCard({
         aria-label={inList ? `Remove ${film.title} from your list` : `Save ${film.title} to list`}
         title={inList ? "In My List" : "Save to list"}
         className={cn(
-          "absolute right-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border text-white backdrop-blur-sm transition duration-200 hover:scale-110 active:scale-95",
+          "absolute right-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-[10px] border text-white backdrop-blur-sm transition duration-200 hover:scale-110 active:scale-95",
           inList
             ? "border-white bg-white text-black"
             : "border-white/25 bg-black/65 hover:border-white/60 hover:bg-black/85",

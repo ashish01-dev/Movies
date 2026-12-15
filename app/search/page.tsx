@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default async function SearchPage() {
   const films = await getFilms();
   return (
-    <main className="pb-24 pt-28 sm:pt-36">
+    <main className="pb-24 pt-24 sm:pt-36">
       <Suspense fallback={<div className="mx-auto h-[420px] w-full max-w-[1100px] px-5"><div className="skeleton h-full rounded-2xl" aria-hidden /></div>}>
         <SearchClient films={films} />
       </Suspense>

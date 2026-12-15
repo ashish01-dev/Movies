@@ -38,7 +38,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
   const heroBackdrop = initial.films.find((f) => f.backdrop)?.backdrop;
 
   return (
-    <main className="relative pb-24 pt-32 sm:pt-36">
+    <main className="relative pb-24 pt-24 sm:pt-36">
       {heroBackdrop ? (
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[420px] overflow-hidden">
           <Image src={heroBackdrop} alt="" fill priority sizes="100vw" className="object-cover opacity-35" />

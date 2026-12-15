@@ -36,7 +36,7 @@ export function LandscapeCard({
   const playsInScreen = target.startsWith("/watch/");
 
   const cls = cn(
-    "group relative block aspect-video w-[300px] shrink-0 snap-start overflow-hidden rounded-xl bg-[#111] text-left ring-1 ring-white/[0.06] transition duration-300 hover:ring-white/[0.2] sm:w-[360px] lg:w-[400px]",
+    "group relative block aspect-video w-[300px] shrink-0 snap-start overflow-hidden rounded-md bg-[#121114] text-left sm:rounded-lg sm:w-[360px] lg:w-[400px]",
     className,
   );
 
@@ -54,12 +54,12 @@ export function LandscapeCard({
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
 
       {pillLeft ? (
-        <span className="absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+        <span className="absolute left-3 top-3 rounded-[10px] bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
           {pillLeft}
         </span>
       ) : null}
       {pillRight ? (
-        <span className="absolute right-3 top-3 rounded-full bg-sky-300 px-2.5 py-1 text-[11px] font-semibold text-black">
+        <span className="absolute right-3 top-3 rounded-[10px] bg-sky-300 px-2.5 py-1 text-[11px] font-semibold text-black">
           {pillRight}
         </span>
       ) : null}

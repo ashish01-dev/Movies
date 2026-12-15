@@ -22,7 +22,7 @@ export function PersonFilms({ movies, series }: { movies: Film[]; series: Film[]
 
   return (
     <div>
-      <div className="flex gap-6 border-b border-white/[0.08]" role="tablist" aria-label="Filmography">
+      <div className="no-scrollbar flex gap-4 overflow-x-auto border-b border-white/[0.08] sm:gap-6" role="tablist" aria-label="Filmography">
         {tabs.map((t) => (
           <button
             key={t.value}
@@ -31,7 +31,7 @@ export function PersonFilms({ movies, series }: { movies: Film[]; series: Film[]
             aria-selected={filter === t.value}
             onClick={() => setFilter(t.value)}
             className={cn(
-              "-mb-px border-b-2 pb-3 text-[14.5px] font-medium transition duration-200",
+              "-mb-px shrink-0 border-b-2 pb-3 text-[13.5px] font-medium transition duration-200 sm:text-[14.5px]",
               filter === t.value ? "border-white text-white" : "border-transparent text-neutral-400 hover:text-white",
             )}
           >
@@ -44,7 +44,7 @@ export function PersonFilms({ movies, series }: { movies: Film[]; series: Film[]
       {visible.length === 0 ? (
         <p className="py-16 text-center text-[14px] text-neutral-500">No credits here yet.</p>
       ) : (
-        <div key={filter} className="search-in mt-8 grid grid-cols-2 gap-x-3.5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+        <div key={filter} className="search-in mt-6 grid grid-cols-2 gap-x-2.5 gap-y-7 sm:mt-8 sm:grid-cols-3 sm:gap-x-3.5 lg:grid-cols-5 xl:grid-cols-6">
           {visible.map((film) => (
             <FilmCard key={film.slug} film={film} />
           ))}

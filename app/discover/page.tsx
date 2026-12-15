@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default async function DiscoverPage() {
   const films = await getFilms();
   return (
-    <main className="pb-24 pt-32 sm:pt-36">
+    <main className="pb-24 pt-24 sm:pt-36">
       <Suspense fallback={<div className="shell"><div className="skeleton h-[520px] rounded-2xl" aria-hidden /></div>}>
         <DiscoverClient films={films} />
       </Suspense>

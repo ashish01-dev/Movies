@@ -11,7 +11,7 @@ export default async function AiPage() {
   const films = await getFilms().catch(() => []);
   const genreCount = new Set(films.flatMap((f) => f.genres)).size;
   return (
-    <main className="pb-24 pt-32 sm:pt-36">
+    <main className="pb-24 pt-24 sm:pt-36">
       <AiHub titleCount={films.length} genreCount={genreCount} />
     </main>
   );

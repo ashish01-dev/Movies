@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default async function ListPage() {
   const films = await getFilms();
   return (
-    <main className="pb-24 pt-32 sm:pt-36">
+    <main className="pb-24 pt-24 sm:pt-36">
       <ListClient films={films} />
     </main>
   );

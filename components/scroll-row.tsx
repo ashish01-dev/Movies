@@ -45,12 +45,12 @@ export function ScrollRow({
     scrollerRef.current?.scrollBy({ left: dir * scrollerRef.current.clientWidth * 0.85, behavior: "smooth" });
 
   const arrow =
-    "absolute top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/70 text-white opacity-70 backdrop-blur transition duration-200 hover:bg-black hover:opacity-100 focus-visible:opacity-100 md:grid";
+    "absolute top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-[10px] border border-white/15 bg-black/70 text-white opacity-70 backdrop-blur transition duration-200 hover:bg-black hover:opacity-100 focus-visible:opacity-100 md:grid";
 
   return (
     <section className="group/row overflow-x-clip" aria-label={title}>
       <div className="shell flex items-baseline justify-between gap-6">
-        <h2 className="text-[22px] font-semibold tracking-tight text-white sm:text-2xl">{title}</h2>
+        <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">{title}</h2>
         {href ? (
           <Link
             href={href}
@@ -66,7 +66,7 @@ export function ScrollRow({
         <div
           ref={scrollerRef}
           onScroll={update}
-          className="no-scrollbar flex gap-3.5 overflow-x-auto px-5 pb-2 pt-1 sm:px-8 lg:px-12"
+          className="no-scrollbar flex gap-2.5 overflow-x-auto px-5 pb-2 pt-1 sm:gap-3 sm:px-8 lg:px-12"
         >
           {children}
         </div>

@@ -118,10 +118,10 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/30 to-transparent" />
       </div>
 
-      <div className="shell relative pt-28 sm:pt-32">
+      <div className="shell relative pt-24 sm:pt-32">
         <Link
           href="/discover"
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-4 py-2 text-[12px] font-medium text-white/80 backdrop-blur transition hover:border-white/40 hover:text-white"
+          className="inline-flex items-center gap-2 rounded-[10px] border border-white/15 bg-black/40 px-4 py-2 text-[12px] font-medium text-white/80 backdrop-blur transition hover:border-white/40 hover:text-white"
         >
           <ArrowLeft size={14} /> All titles
         </Link>
@@ -247,7 +247,7 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
       {/* Cast — circular avatars, Shuttle-style */}
       <Reveal>
       <section className="shell relative mt-20" aria-label="Cast">
-        <h2 className="text-[22px] font-semibold tracking-tight text-white sm:text-2xl">
+        <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">
           {cast.length > 0 ? "Top cast" : "Made without dialogue"}
         </h2>
 
@@ -257,15 +257,15 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
               <Link
                 key={member.name}
                 href={member.tmdbId ? `/person/${member.tmdbId}` : `/search?q=${encodeURIComponent(member.name)}`}
-                className="group w-[124px]"
+                className="group w-[116px] sm:w-[124px]"
               >
                 {member.photo ? (
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl ring-1 ring-white/[0.08] transition duration-200 group-hover:ring-white/30">
-                    <Image src={member.photo} alt="" fill sizes="124px" className="object-cover" />
+                  <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-[#121114] ring-1 ring-white/[0.08] transition duration-200 group-hover:ring-white/30">
+                    <Image src={member.photo} alt="" fill sizes="124px" className="object-cover object-top" />
                   </div>
                 ) : (
                   <div
-                    className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-2xl ring-1 ring-white/[0.08] transition duration-200 group-hover:ring-white/30"
+                    className="grid aspect-[2/3] w-full place-items-center overflow-hidden rounded-lg ring-1 ring-white/[0.08] transition duration-200 group-hover:ring-white/30"
                     style={portraitStyle(member.name)}
                     aria-hidden
                   >
@@ -308,7 +308,7 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
       {film.reviews && film.reviews.length > 0 ? (
         <Reveal>
         <section className="shell mt-20" aria-label="Reviews">
-          <h2 className="text-[22px] font-semibold tracking-tight text-white sm:text-2xl">Reviews</h2>
+          <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Reviews</h2>
           <div className="mt-6 grid gap-3.5 md:grid-cols-3">
             {film.reviews.map((review) => (
               <figure
@@ -340,7 +340,7 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
       {/* FAQ — native details, zero canvas/JS cost */}
       <Reveal>
       <section className="shell mt-20" aria-label="Good to know">
-        <h2 className="text-[22px] font-semibold tracking-tight text-white sm:text-2xl">Before you press play</h2>
+        <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Before you press play</h2>
         <div className="mt-6 max-w-3xl">
           {faqs.map((faq, i) => (
             <details key={faq.q} className="group border-t border-white/10 last:border-b" open={i === 0}>

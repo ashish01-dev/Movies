@@ -169,17 +169,20 @@ function MediaModal({
     return (
       <div className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label="Loading title details">
         <button type="button" aria-label="Close details" onClick={onClose} className="absolute inset-0 cursor-default bg-black/75 backdrop-blur-[2px]" />
-        <div className="pointer-events-none absolute inset-0 flex items-start justify-center p-0 sm:p-6">
-          <div className="fade-up pointer-events-auto relative w-full max-w-[1000px] overflow-hidden bg-[#050505] ring-1 ring-white/10 sm:rounded-2xl">
+        <div className="pointer-events-none absolute inset-0 flex items-end justify-center p-0 sm:items-start sm:p-6">
+          <div className="fade-up pointer-events-auto relative max-h-[92dvh] w-full max-w-[1000px] overflow-hidden rounded-t-[22px] bg-[#050505] ring-1 ring-white/10 sm:max-h-[calc(100dvh-3rem)] sm:rounded-[22px]">
+            <div aria-hidden className="absolute inset-x-0 top-0 z-20 flex justify-center pt-2.5 sm:hidden">
+              <span className="h-1 w-10 rounded-[10px] bg-white/35" />
+            </div>
             <div className="aspect-[16/9] max-h-[540px] w-full animate-pulse bg-white/[0.04]" />
             <div className="space-y-3 px-5 py-6 sm:px-8" aria-hidden>
               <div className="h-8 w-2/5 animate-pulse rounded-lg bg-white/[0.06]" />
               <div className="h-3.5 w-3/5 animate-pulse rounded bg-white/[0.05]" />
               <div className="h-3.5 w-1/2 animate-pulse rounded bg-white/[0.05]" />
               <div className="flex gap-2.5 pt-3">
-                <div className="h-11 w-28 animate-pulse rounded-full bg-white/[0.06]" />
-                <div className="h-11 w-32 animate-pulse rounded-full bg-white/[0.05]" />
-                <div className="h-11 w-11 animate-pulse rounded-full bg-white/[0.05]" />
+                <div className="h-11 w-28 animate-pulse rounded-[10px] bg-white/[0.06]" />
+                <div className="h-11 w-32 animate-pulse rounded-[10px] bg-white/[0.05]" />
+                <div className="h-11 w-11 animate-pulse rounded-[10px] bg-white/[0.05]" />
               </div>
             </div>
             <p className="sr-only">Loading title details…</p>
@@ -201,7 +204,7 @@ function MediaModal({
   };
 
   const circleBtn =
-    "grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/70 active:scale-95";
+    "grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border border-white/25 bg-black/50 text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/70 active:scale-95 sm:h-11 sm:w-11";
 
   return (
     <div className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label={`${film.title} details`}>
@@ -211,14 +214,17 @@ function MediaModal({
         onClick={onClose}
         className={cn("absolute inset-0 cursor-default backdrop-blur-[2px] transition-colors duration-200", closing ? "bg-black/0" : "bg-black/75")}
       />
-      <div className="pointer-events-none absolute inset-0 flex items-start justify-center p-0 sm:p-6">
+      <div className="pointer-events-none absolute inset-0 flex items-end justify-center p-0 sm:items-start sm:p-6">
         <div
           ref={panelRef}
           className={cn(
-            "pointer-events-auto relative max-h-[100dvh] w-full max-w-[1000px] overflow-y-auto bg-[#050505] shadow-[0_40px_120px_rgba(0,0,0,0.8)] ring-1 ring-white/10 sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl",
+            "pointer-events-auto relative max-h-[92dvh] w-full max-w-[1000px] overflow-y-auto rounded-t-[22px] bg-[#050505] shadow-[0_40px_120px_rgba(0,0,0,0.8)] ring-1 ring-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-h-[calc(100dvh-3rem)] sm:rounded-[22px]",
             closing ? "translate-y-3 scale-[0.985] opacity-0 transition-all duration-200" : "modal-in",
           )}
         >
+          <div aria-hidden className="sticky top-0 z-20 flex justify-center pt-2.5 sm:hidden">
+            <span className="h-1 w-10 rounded-[10px] bg-white/35 shadow-[0_1px_6px_rgba(0,0,0,0.5)]" />
+          </div>
           {/* Hero */}
           <div className="relative">
             <div className="relative aspect-[16/9] max-h-[540px] w-full overflow-hidden bg-[#111]">
@@ -229,15 +235,15 @@ function MediaModal({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/65 text-white backdrop-blur-md transition hover:bg-black/85 active:scale-95"
+              className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-[10px] bg-black/65 text-white backdrop-blur-md transition hover:bg-black/85 active:scale-95 sm:right-4 sm:top-4 sm:h-10 sm:w-10"
             >
               <X size={18} />
             </button>
 
-            <div className="absolute inset-x-0 bottom-0 px-5 pb-5 sm:px-8">
+            <div className="absolute inset-x-0 bottom-0 px-4 pb-4 sm:px-8 sm:pb-5">
               <h2 className="sr-only">{film.title}</h2>
               {film.logo ? (
-                <div className="relative h-[72px] w-[min(440px,72vw)] sm:h-[88px]" aria-hidden>
+                <div className="relative h-[54px] w-[min(440px,74vw)] sm:h-[88px]" aria-hidden>
                   <Image
                     src={film.logo}
                     alt=""
@@ -247,11 +253,11 @@ function MediaModal({
                   />
                 </div>
               ) : (
-                <p aria-hidden className="max-w-[18ch] text-[clamp(1.9rem,4.5vw,3.4rem)] font-extrabold leading-[1.02] tracking-tight text-white [text-shadow:0_4px_24px_rgba(0,0,0,0.6)]">
+                <p aria-hidden className="max-w-[20ch] break-words text-[clamp(1.55rem,6.5vw,3.4rem)] font-extrabold leading-[1.04] tracking-tight text-white [text-shadow:0_4px_24px_rgba(0,0,0,0.6)]">
                   {film.title}
                 </p>
               )}
-              <p className="mt-3 text-[13.5px] font-semibold text-white/90 [text-shadow:0_2px_10px_rgba(0,0,0,0.8)]">
+              <p className="mt-2 text-[12.5px] font-semibold leading-snug text-white/90 [text-shadow:0_2px_10px_rgba(0,0,0,0.8)] sm:mt-3 sm:text-[13.5px]">
                 {film.genres.map((g, i) => (
                   <span key={g}>
                     {i > 0 ? <span className="mx-1.5 text-white/40">•</span> : null}
@@ -271,7 +277,7 @@ function MediaModal({
                 <span className="text-[13px] font-medium text-white/85">{film.certification}</span>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <div className="mt-3.5 flex flex-wrap items-center gap-2 sm:mt-5 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -279,7 +285,7 @@ function MediaModal({
                     openPlayer(film);
                   }}
                   aria-label={`Play ${film.title}`}
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-black/60 px-6 text-[15px] font-semibold text-white backdrop-blur-md transition hover:border-white/60 hover:bg-black/80 active:scale-[0.98]"
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-white/25 bg-black/60 px-4 text-[14px] font-semibold text-white backdrop-blur-md transition hover:border-white/60 hover:bg-black/80 active:scale-[0.98] sm:h-11 sm:px-6 sm:text-[15px]"
                 >
                   <Play size={16} className="fill-current" />
                   {isSeries ? "Play S1 E1" : "Play"}
@@ -289,7 +295,7 @@ function MediaModal({
                   onClick={() =>
                     toast("Trailer server coming soon", { description: "Trailers stream here once the playing server is wired in." })
                   }
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-black/60 px-5 text-[15px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md transition hover:border-white/60 hover:bg-black/80 active:scale-[0.98]"
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-white/25 bg-black/60 px-4 text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md transition hover:border-white/60 hover:bg-black/80 active:scale-[0.98] sm:h-11 sm:px-5 sm:text-[15px]"
                 >
                   <Clapperboard size={16} />
                   Trailer
@@ -328,8 +334,8 @@ function MediaModal({
             </div>
           </div>
 
-          <div className="px-5 pb-10 sm:px-8">
-            <p className="max-w-3xl text-[15px] leading-relaxed text-neutral-300">
+          <div className="px-4 pb-10 sm:px-8">
+            <p className="max-w-3xl text-[14px] leading-relaxed text-neutral-300 sm:text-[15px]">
               <Spoiler>{film.longSynopsis ?? film.synopsis}</Spoiler>
             </p>
             <p className="mt-3 text-[12.5px] text-neutral-500">
@@ -340,13 +346,13 @@ function MediaModal({
             {cast.length > 0 ? (
               <section className="mt-9" aria-label="Cast">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[20px] font-semibold text-white">Cast</h3>
+                  <h3 className="text-[18px] font-semibold text-white sm:text-[20px]">Cast</h3>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       aria-label="Scroll cast left"
                       onClick={() => castRef.current?.scrollBy({ left: -420, behavior: "smooth" })}
-                      className="grid h-8 w-8 place-items-center rounded-full border border-white/15 text-white/70 transition hover:border-white/40 hover:text-white"
+                      className="hidden h-8 w-8 place-items-center rounded-lg border border-white/15 text-white/70 transition hover:border-white/40 hover:text-white sm:grid"
                     >
                       <ChevronLeft size={15} />
                     </button>
@@ -354,23 +360,23 @@ function MediaModal({
                       type="button"
                       aria-label="Scroll cast right"
                       onClick={() => castRef.current?.scrollBy({ left: 420, behavior: "smooth" })}
-                      className="grid h-8 w-8 place-items-center rounded-full border border-white/15 text-white/70 transition hover:border-white/40 hover:text-white"
+                      className="hidden h-8 w-8 place-items-center rounded-lg border border-white/15 text-white/70 transition hover:border-white/40 hover:text-white sm:grid"
                     >
                       <ChevronRight size={15} />
                     </button>
                   </div>
                 </div>
-                <div ref={castRef} className="no-scrollbar -mx-5 mt-4 flex gap-3.5 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8">
+                <div ref={castRef} className="no-scrollbar -mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:-mx-8 sm:gap-3.5 sm:px-8">
                   {cast.map((member) => {
                     const inner = (
                       <>
                         {member.photo ? (
-                          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl ring-1 ring-white/[0.08]">
-                            <Image src={member.photo} alt="" fill sizes="118px" className="object-cover" />
+                          <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-[#121114] ring-1 ring-white/[0.08]">
+                            <Image src={member.photo} alt="" fill sizes="118px" className="object-cover object-top" />
                           </div>
                         ) : (
                           <div
-                            className="grid aspect-[3/4] w-full place-items-center rounded-2xl ring-1 ring-white/[0.08]"
+                            className="grid aspect-[2/3] w-full place-items-center rounded-lg ring-1 ring-white/[0.08]"
                             style={portraitStyle(member.name)}
                             aria-hidden
                           >
@@ -389,13 +395,13 @@ function MediaModal({
                           onClose();
                           router.push(`/person/${member.tmdbId}`);
                         }}
-                        className="group w-[118px] shrink-0 text-left"
+                        className="group w-[104px] shrink-0 text-left sm:w-[118px]"
                         aria-label={`${member.name} — view cast details`}
                       >
                         {inner}
                       </button>
                     ) : (
-                      <div key={member.name} className="w-[118px] shrink-0">
+                      <div key={member.name} className="w-[104px] shrink-0 sm:w-[118px]">
                         {inner}
                       </div>
                     );
@@ -421,7 +427,7 @@ function MediaModal({
                         >
                           <div
                             className={cn(
-                              "relative aspect-[2/3] overflow-hidden rounded-xl ring-1 transition duration-200",
+                              "relative aspect-[2/3] overflow-hidden rounded-md bg-[#121114] ring-1 transition duration-200 sm:rounded-lg",
                               current ? "ring-2 ring-sky-300" : "ring-white/[0.08] group-hover:ring-white/30",
                             )}
                           >
@@ -442,7 +448,7 @@ function MediaModal({
 
             <section className="mt-10" aria-label="More like this">
               <h3 className="text-[20px] font-semibold text-white">More like this</h3>
-              <div className="mt-5 grid grid-cols-3 gap-3.5 sm:grid-cols-4 lg:grid-cols-6">
+              <div className="mt-5 grid grid-cols-3 gap-x-2.5 gap-y-6 sm:grid-cols-4 sm:gap-3.5 lg:grid-cols-6">
                 {related.slice(0, 12).map((rel) => (
                   <FilmCard key={rel.slug} film={rel} />
                 ))}

@@ -38,20 +38,20 @@ export default async function NotFound() {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
           <Link
             href="/"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[14.5px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
+            className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-white px-6 text-[14.5px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
           >
             <Home size={16} /> Back home
           </Link>
           <Link
             href="/discover"
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 bg-white/[0.04] px-6 text-[14.5px] font-semibold text-white transition hover:border-white/45 hover:bg-white/[0.08] active:scale-[0.98]"
+            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-white/20 bg-white/[0.04] px-6 text-[14.5px] font-semibold text-white transition hover:border-white/45 hover:bg-white/[0.08] active:scale-[0.98]"
           >
             <Clapperboard size={16} /> Browse movies
           </Link>
           <Link
             href="/search"
             aria-label="Search titles"
-            className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-white/[0.04] text-white transition hover:border-white/45 hover:bg-white/[0.08] active:scale-95"
+            className="grid h-11 w-11 place-items-center rounded-[10px] border border-white/20 bg-white/[0.04] text-white transition hover:border-white/45 hover:bg-white/[0.08] active:scale-95"
           >
             <Search size={17} />
           </Link>

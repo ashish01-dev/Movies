@@ -31,7 +31,7 @@ export function TrailerDialog({ film, onClose }: { film: Film; onClose: () => vo
           <div className="relative aspect-video overflow-hidden rounded-2xl ring-1 ring-white/15">
             <Image src={backdropOf(film)} alt={`${film.title} backdrop`} fill sizes="(max-width: 768px) 90vw, 448px" className="object-cover" />
             <div className="absolute inset-0 bg-black/35" />
-            <span className="absolute left-3 top-3 rounded-full bg-[#e50914] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+            <span className="absolute left-3 top-3 rounded-[10px] bg-[#e50914] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
               Soon
             </span>
             <span className="absolute inset-0 grid place-items-center">
@@ -43,7 +43,7 @@ export function TrailerDialog({ film, onClose }: { film: Film; onClose: () => vo
                     description: "Wire the playing server in lib/movies-data.ts and trailers stream here.",
                   })
                 }
-                className="grid h-16 w-16 place-items-center rounded-full bg-white text-black transition hover:scale-105 active:scale-95"
+                className="grid h-16 w-16 place-items-center rounded-[10px] bg-white text-black transition hover:scale-105 active:scale-95"
               >
                 <Play size={24} className="ml-0.5 fill-current" />
               </button>
