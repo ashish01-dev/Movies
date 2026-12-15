@@ -1,0 +1,15 @@
+# Amovies — Cloudflare Workers deployment (via OpenNext).
+# Docs: DEPLOY.md. Secrets (TMDB tokens) go in via `wrangler secret put`,
+# never in this file.
+
+name = "amovies"
+main = ".open-next/worker.js"
+compatibility_date = "2025-03-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[observability.logs]
+enabled = true

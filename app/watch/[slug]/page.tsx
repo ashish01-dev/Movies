@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { PlayerShell } from "@/components/player-shell";
+import { VidriftPlayer } from "@/components/vidrift-player";
+import { getFilm, getFilms, getNextFilm } from "@/lib/catalog";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const film = await getFilm(slug);
+  if (!film) return { title: "Not found" };
+  return {
+    title: `Watch ${film.title}`,
+    description: film.synopsis,
+    robots: { index: false },
+  };
+}
+
+export default async function WatchPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ s?: string; e?: string }>;
+}) {
+  const { slug } = await params;
+  const { s, e } = await searchParams;
+  const [films, film] = await Promise.all([getFilms(), getFilm(slug)]);
+  if (!film) notFound();
+
+  const nextFilm = getNextFilm(films, film.slug);
+  const next = nextFilm
+    ? { slug: nextFilm.slug, title: nextFilm.title, poster: nextFilm.poster, year: nextFilm.year }
+    : null;
+
+  const season = Math.max(1, Number(s) || 1);
+  const episode = Math.max(1, Number(e) || 1);
+
+  // TMDB titles stream through VidRift; everything else (open-cinema
+  // shorts with real files) keeps the built-in player shell.
+  if (/^tmdb-(movie|series)-\d+$/.test(film.slug)) {
+    return <VidriftPlayer film={film} next={next} season={season} episode={episode} />;
+  }
+
+  return <PlayerShell film={film} next={next} />;
+}

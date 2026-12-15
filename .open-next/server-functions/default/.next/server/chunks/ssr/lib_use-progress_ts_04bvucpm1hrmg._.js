@@ -1,0 +1,3 @@
+module.exports=[32012,a=>{"use strict";var b=a.i(72131),c=a.i(72397);a.s(["f",0,function(){let[a,d]=(0,b.useState)({}),[e,f]=(0,b.useState)(!1);return(0,b.useEffect)(()=>{let a=()=>d((0,c._)());return a(),f(!0),window.addEventListener(c.G,a),window.addEventListener("storage",a),()=>{window.removeEventListener(c.G,a),window.removeEventListener("storage",a)}},[]),{mounted:e,entries:Object.entries(a).filter(([,a])=>a.d>0&&a.t/a.d>.02&&a.t/a.d<.95).sort((a,b)=>b[1].at-a[1].at)}}])}];
+
+//# sourceMappingURL=lib_use-progress_ts_04bvucpm1hrmg._.js.map

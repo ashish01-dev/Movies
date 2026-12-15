@@ -1,0 +1,94 @@
+import { ContinueWatching } from "@/components/continue-watching";
+import { FilmRow } from "@/components/film-row";
+import { Hero } from "@/components/hero";
+import { LandscapeCard } from "@/components/landscape-card";
+import { MyListRow } from "@/components/my-list-row";
+import { OrderedSections } from "@/components/ordered-sections";
+import { RankedRow } from "@/components/ranked-row";
+import { ScrollRow } from "@/components/scroll-row";
+import { getFilms, getTopRated, withLogos } from "@/lib/catalog";
+
+const UPCOMING_PILLS = ["In 2 days", "In 3 days", "Next week", "In 5 days", "Coming soon", "In 1 week"];
+
+export default async function HomePage() {
+  const films = await withLogos(await getFilms());
+  const featured = films.filter((f) => f.featured).slice(0, 6);
+  const trending =
+    films.filter((f) => f.collection === "Trending" && f.contentKind !== "series").slice(0, 12).length >= 4
+      ? films.filter((f) => f.collection === "Trending" && f.contentKind !== "series").slice(0, 12)
+      : [...films]
+          .filter((f) => f.contentKind !== "series" && f.collection !== "Open Cinema")
+          .sort((a, b) => (b.ratings?.tmdb ?? b.rating) - (a.ratings?.tmdb ?? a.rating))
+          .slice(0, 12);
+  const topMovies = getTopRated(films, 20).filter((f) => f.contentKind !== "series").slice(0, 10);
+  const series = films.filter((film) => film.contentKind === "series");
+  const certifiedFresh = films
+    .filter((film) => (film.ratings?.rottenTomatoes ?? 0) >= 93 && film.contentKind !== "series")
+    .sort((a, b) => (b.ratings?.metacritic ?? 0) - (a.ratings?.metacritic ?? 0));
+  const popularMovies = [...films]
+    .filter((film) => film.contentKind !== "series" && film.collection !== "Open Cinema")
+    .sort((a, b) => (b.ratings?.tmdb ?? b.rating) - (a.ratings?.tmdb ?? a.rating))
+    .slice(0, 12);
+  const shorts = films.filter((film) => film.collection === "Open Cinema");
+
+  const sections = [
+    {
+      id: "continue",
+      node: <ContinueWatching films={films} />,
+    },
+    {
+      id: "trending-movies",
+      node: <FilmRow title="Trending movies this week" films={trending} href="/movies" priorityCount={5} />,
+    },
+    {
+      id: "top10",
+      node: <RankedRow title="Top 10 movies on Amovies" films={topMovies} />,
+    },
+    {
+      id: "trending-series",
+      node: <FilmRow title="Trending series this week" films={series} href="/series" />,
+    },
+    {
+      id: "upcoming",
+      node: (
+        <ScrollRow title="Upcoming seasons" href="/series">
+          {series.map((film, index) => (
+            <LandscapeCard
+              key={film.slug}
+              film={film}
+              pillLeft={UPCOMING_PILLS[index % UPCOMING_PILLS.length]}
+              pillRight={`Season ${film.seasons ?? 1}`}
+              sub={`${film.episodes ?? "—"} episodes`}
+              corner={film.studio}
+            />
+          ))}
+        </ScrollRow>
+      ),
+    },
+    {
+      id: "certified",
+      node: <FilmRow title="Certified fresh" films={certifiedFresh} href="/movies" />,
+    },
+    {
+      id: "popular",
+      node: <FilmRow title="Popular movies" films={popularMovies} href="/movies" />,
+    },
+    {
+      id: "mylist",
+      node: <MyListRow films={films} />,
+    },
+    {
+      id: "shorts",
+      node: <FilmRow title="Free to watch · Open Cinema shorts" films={shorts} href="/films" />,
+    },
+  ];
+
+  return (
+    <>
+      <Hero films={featured} />
+      <div className="relative z-10">
+        <OrderedSections sections={sections} />
+      </div>
+    </>
+  );
+}

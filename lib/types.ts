@@ -1,0 +1,142 @@
+export type SourceKind = "hls" | "mp4";
+
+export interface FilmSource {
+  src: string;
+  kind?: SourceKind;
+  label?: string;
+}
+
+export interface SubtitleTrack {
+  src: string;
+  label: string;
+  lang: string;
+  default?: boolean;
+}
+
+/** The four headline scores shown everywhere a title appears. */
+export interface Ratings {
+  /** /10 */
+  imdb: number;
+  imdbVotes?: string;
+  /** % critics score */
+  rottenTomatoes: number;
+  /** /100 */
+  metacritic: number;
+  /** /10 */
+  tmdb: number;
+}
+
+export interface CastMember {
+  name: string;
+  character?: string;
+  /** TMDB profile path (w185) — filled automatically once the TMDB API is wired in. */
+  photo?: string;
+  /** TMDB person id — links to /person/[tmdbId]. */
+  tmdbId?: number;
+}
+
+export interface ReviewQuote {
+  source: string;
+  author: string;
+  quote: string;
+  score?: string;
+}
+
+export type ContentKind = "movie" | "series";
+
+export interface Film {
+  slug: string;
+  title: string;
+  tagline: string;
+  year: number;
+  runtime: number;
+  rating: number;
+  certification: string;
+  genres: string[];
+  director: string;
+  cast: string[];
+  studio: string;
+  synopsis: string;
+  poster: string;
+  /** Official title logo artwork (TMDB logos) — each movie's own lettering. */
+  logo?: string;
+  accent: string;
+  featured?: boolean;
+  collection?: string;
+  license: string;
+  licenseUrl: string;
+  sourceUrl: string;
+  sources: FilmSource[];
+  subtitles?: SubtitleTrack[];
+  // --- Rich metadata (mock for now; later replaced 1:1 by the TMDB API) ---
+  backdrop?: string;
+  ratings?: Ratings;
+  castDetails?: CastMember[];
+  writers?: string[];
+  country?: string;
+  language?: string;
+  releaseDate?: string;
+  quality?: string;
+  awards?: string;
+  longSynopsis?: string;
+  reviews?: ReviewQuote[];
+  contentKind?: ContentKind;
+  seasons?: number;
+  episodes?: number;
+  /** One short word for the flowing GlassBadge on cards ("NEW", "HOT") — max ~6 letters. */
+  badge?: string;
+}
+
+export interface Collection {
+  id: string;
+  title: string;
+  blurb: string;
+  filmSlugs: string[];
+}
+
+export interface Catalog {
+  volume: string;
+  title: string;
+  tagline: string;
+  films: Film[];
+  collections: Collection[];
+}
+
+export interface SearchItem {
+  slug: string;
+  title: string;
+  year: number;
+  rating: number;
+  runtime: number;
+  genres: string[];
+  poster: string;
+  director: string;
+  cast: string[];
+}
+
+export type PersonRole = "Cast" | "Director";
+
+export interface PersonSummary {
+  slug: string;
+  name: string;
+  roles: PersonRole[];
+  filmSlugs: string[];
+}
+
+export interface PlayerFilm {
+  slug: string;
+  title: string;
+  year: number;
+  runtime: number;
+  certification: string;
+  poster: string;
+  sources: FilmSource[];
+  subtitles?: SubtitleTrack[];
+}
+
+export interface PlayerNext {
+  slug: string;
+  title: string;
+  poster: string;
+  year: number;
+}

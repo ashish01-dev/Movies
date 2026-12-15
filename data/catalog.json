@@ -1,0 +1,221 @@
+{
+  "volume": "Volume 01",
+  "title": "Open Cinema",
+  "tagline": "Seven open films. One very good room.",
+  "films": [
+    {
+      "slug": "sintel",
+      "title": "Sintel",
+      "tagline": "Some bonds are worth the whole world.",
+      "year": 2010,
+      "runtime": 15,
+      "rating": 8.4,
+      "certification": "12+",
+      "genres": ["Fantasy", "Adventure", "Drama"],
+      "director": "Colin Levy",
+      "cast": ["Halina Reijn", "Thom Hoffman"],
+      "studio": "Blender Foundation",
+      "synopsis": "A wandering hunter rescues an injured dragon and names it Scales. When the creature is stolen, she follows it across a brutal, beautiful world — and learns what the search will cost her.",
+      "poster": "/media/artwork/sintel-poster.jpg",
+      "accent": "#6a9db5",
+      "featured": true,
+      "collection": "Open Cinema",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "sourceUrl": "https://durian.blender.org/",
+      "sources": [
+        {
+          "kind": "mp4",
+          "label": "HD",
+          "src": "https://archive.org/download/Sintel/sintel-2048-stereo.mp4"
+        }
+      ]
+    },
+    {
+      "slug": "tears-of-steel",
+      "title": "Tears of Steel",
+      "tagline": "The future has already happened.",
+      "year": 2012,
+      "runtime": 12,
+      "rating": 7.9,
+      "certification": "12+",
+      "genres": ["Science Fiction", "Action", "Drama"],
+      "director": "Ian Hubert",
+      "cast": ["Derek de Lint", "Sergio Hasselbaink", "Rogier Schippers", "Vanja Rukavina"],
+      "studio": "Blender Institute",
+      "synopsis": "Amsterdam lies in ruins and the machines have won. A small resistance has one desperate plan: reopen a doorway to the past and undo the moment everything went wrong.",
+      "poster": "/media/artwork/tears-of-steel-poster.jpg",
+      "accent": "#c19a63",
+      "featured": true,
+      "collection": "Open Cinema",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "sourceUrl": "https://mango.blender.org/",
+      "sources": [
+        {
+          "kind": "mp4",
+          "label": "HD",
+          "src": "https://archive.org/download/tears-of-steel_202610/Tears%20of%20Steel.mp4"
+        }
+      ]
+    },
+    {
+      "slug": "sprite-fright",
+      "title": "Sprite Fright",
+      "tagline": "The forest is watching.",
+      "year": 2021,
+      "runtime": 10,
+      "rating": 7.8,
+      "certification": "12+",
+      "genres": ["Horror", "Comedy", "Animation"],
+      "director": "Matthew Luhn",
+      "cast": [],
+      "studio": "Blender Studio",
+      "synopsis": "Five friends hike into the woods for a weekend offline. The mushroom sprites watching from the trees are adorable. They are also not alone.",
+      "poster": "/media/artwork/sprite-fright-poster.jpg",
+      "accent": "#7dbd5f",
+      "featured": true,
+      "collection": "Open Cinema",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://studio.blender.org/films/sprite-fright/",
+      "sources": [
+        {
+          "kind": "mp4",
+          "label": "SD",
+          "src": "https://archive.org/download/sprite-fright-2021/Sprite%20Fright%20%282021%29.mp4"
+        }
+      ]
+    },
+    {
+      "slug": "cosmos-laundromat",
+      "title": "Cosmos Laundromat",
+      "tagline": "One sheep. One salesman. Infinite second chances.",
+      "year": 2015,
+      "runtime": 12,
+      "rating": 8.0,
+      "certification": "12+",
+      "genres": ["Animation", "Drama", "Fantasy"],
+      "director": "Mathieu Auvray",
+      "cast": ["Pierre Bokma", "Reinout Scholten van Aschat"],
+      "studio": "Blender Foundation",
+      "synopsis": "Franck, a sheep with nothing left to lose, is about to end it all when a travelling salesman appears with an offer too strange to refuse: a ticket to a brand-new life.",
+      "poster": "/media/artwork/cosmos-laundromat-poster.jpg",
+      "accent": "#a284c9",
+      "featured": true,
+      "collection": "Open Cinema",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://cosmoslaundromat.org/",
+      "sources": [
+        {
+          "kind": "mp4",
+          "label": "1080p",
+          "src": "https://archive.org/download/CosmosLaundromatFirstCycle/Cosmos%20Laundromat%20-%20First%20Cycle%20%281080p%29.mp4"
+        }
+      ]
+    },
+    {
+      "slug": "big-buck-bunny",
+      "title": "Big Buck Bunny",
+      "tagline": "Revenge is a dish best served fluffy.",
+      "year": 2008,
+      "runtime": 10,
+      "rating": 8.1,
+      "certification": "All ages",
+      "genres": ["Animation", "Comedy", "Family"],
+      "director": "Sacha Goedegebure",
+      "cast": [],
+      "studio": "Blender Institute",
+      "synopsis": "A gentle giant of a rabbit lives in a sunlit meadow until three cruel rodents ruin his day. What follows is patient, elaborate, and deeply satisfying revenge.",
+      "poster": "/media/artwork/big-buck-bunny-poster.jpg",
+      "accent": "#6fb6d8",
+      "collection": "Open Cinema",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "sourceUrl": "https://peach.blender.org/",
+      "sources": [
+        {
+          "kind": "hls",
+          "label": "Adaptive",
+          "src": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+        },
+        {
+          "kind": "mp4",
+          "label": "720p",
+          "src": "https://archive.org/download/big-buck-bunny_202604/Big%20Buck%20Bunny.mp4"
+        }
+      ]
+    },
+    {
+      "slug": "spring",
+      "title": "Spring",
+      "tagline": "Every winter ends.",
+      "year": 2019,
+      "runtime": 8,
+      "rating": 8.2,
+      "certification": "All ages",
+      "genres": ["Animation", "Fantasy", "Family"],
+      "director": "Andy Goralczyk",
+      "cast": [],
+      "studio": "Blender Animation Studio",
+      "synopsis": "A young shepherd and her dog climb above the clouds to wake the spirit of spring, before an endless winter swallows their village.",
+      "poster": "/media/artwork/spring-poster.jpg",
+      "accent": "#57b8a8",
+      "collection": "Open Cinema",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://studio.blender.org/films/spring/",
+      "sources": [
+        {
+          "kind": "mp4",
+          "label": "1080p",
+          "src": "https://archive.org/download/springopenmovie/springopenmovie.mp4"
+        }
+      ]
+    },
+    {
+      "slug": "elephants-dream",
+      "title": "Elephants Dream",
+      "tagline": "A dream you can't wake up from.",
+      "year": 2006,
+      "runtime": 11,
+      "rating": 7.4,
+      "certification": "12+",
+      "genres": ["Science Fiction", "Surreal", "Animation"],
+      "director": "Bassam Kurdali",
+      "cast": ["Tygo Gernandt", "Cas Jansen"],
+      "studio": "Blender Foundation",
+      "synopsis": "Proog leads Emo through a vast machine that he calls beautiful. Emo sees something else — and the deeper they go, the harder it is to tell who is right.",
+      "poster": "/media/artwork/elephants-dream-poster.jpg",
+      "accent": "#c07a45",
+      "collection": "Open Cinema",
+      "license": "CC BY 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+      "sourceUrl": "https://orange.blender.org/",
+      "sources": [
+        {
+          "kind": "mp4",
+          "label": "720p",
+          "src": "https://archive.org/download/elephants-dream_202604/Elephants%20Dream.mp4"
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "open-cinema",
+      "title": "Open Cinema",
+      "blurb": "Seven short films made in the open and released under Creative Commons — proof that the best special effect is still a story told well. Every frame is free to watch, share, and study.",
+      "filmSlugs": [
+        "sintel",
+        "tears-of-steel",
+        "sprite-fright",
+        "cosmos-laundromat",
+        "big-buck-bunny",
+        "spring",
+        "elephants-dream"
+      ]
+    }
+  ]
+}

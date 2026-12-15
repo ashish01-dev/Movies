@@ -1,0 +1,95 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FilmCard } from "@/components/film-card";
+import { cn } from "@/lib/format";
+import type { Film } from "@/lib/types";
+
+/** Top 10 rail: big rank numerals behind posters, Shuttle-style heading. */
+export function RankedRow({ films, title }: { films: Film[]; eyebrow?: string; title: string }) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [canBack, setCanBack] = useState(false);
+  const [canForward, setCanForward] = useState(false);
+
+  const update = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    setCanBack(el.scrollLeft > 8);
+    setCanForward(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  }, []);
+
+  useEffect(() => {
+    update();
+    const el = scrollerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [update, films.length]);
+
+  // Static row: arrow buttons (or swipe) navigate, mouse wheel scrolls the page.
+
+  const scroll = (dir: -1 | 1) =>
+    scrollerRef.current?.scrollBy({ left: dir * scrollerRef.current.clientWidth * 0.8, behavior: "smooth" });
+
+  if (films.length === 0) return null;
+
+  return (
+    <section className="group/row overflow-x-clip">
+      <div className="shell">
+        <h2 className="text-[22px] font-semibold tracking-tight text-white sm:text-2xl">{title}</h2>
+      </div>
+
+      <div className="relative mx-auto mt-4 max-w-[1600px]">
+        <div
+          ref={scrollerRef}
+          onScroll={update}
+          className="no-scrollbar flex items-start gap-2 overflow-x-auto overflow-y-hidden px-5 pb-2 pt-1 sm:px-8 lg:px-12"
+        >
+          {films.map((film, index) => (
+            <div key={film.slug} className="relative w-[152px] shrink-0 sm:w-[170px]">
+              <span
+                aria-hidden
+                className={cn(
+                  "rank-number absolute -bottom-1 left-0 z-0 text-[88px] font-black leading-[0.8] tracking-tighter sm:text-[104px]",
+                  index < 3 && "rank-number-brass",
+                )}
+              >
+                {index + 1}
+              </span>
+              <div className="relative z-10 ml-auto w-[118px] sm:w-[132px]">
+                <FilmCard film={film} />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {canBack ? (
+          <button
+            type="button"
+            onClick={() => scroll(-1)}
+            aria-label={`Scroll ${title} backward`}
+            className="absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/70 text-white opacity-70 backdrop-blur transition duration-200 hover:bg-black hover:opacity-100 focus-visible:opacity-100 md:grid"
+          >
+            <ChevronLeft size={18} />
+          </button>
+        ) : null}
+        {canForward ? (
+          <button
+            type="button"
+            onClick={() => scroll(1)}
+            aria-label={`Scroll ${title} forward`}
+            className="absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/70 text-white opacity-70 backdrop-blur transition duration-200 hover:bg-black hover:opacity-100 focus-visible:opacity-100 md:grid"
+          >
+            <ChevronRight size={18} />
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}

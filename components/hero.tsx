@@ -1,0 +1,236 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { Check, ChevronLeft, ChevronRight, Info, Play, Plus, Rocket, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useMyList } from "@/components/my-list-provider";
+import { usePlayer } from "@/components/player-overlay";
+import { RatingChips } from "@/components/rating-chip";
+import { toast } from "@/lib/toast";
+import { backdropOf } from "@/lib/ratings";
+import { cn, formatRuntime } from "@/lib/format";
+import type { Film } from "@/lib/types";
+
+const AUTO_ADVANCE_MS = 9000;
+
+/** Full-resolution TMDB backdrop for the hero (optimizer still sizes it per device). */
+function heroBackdrop(film: Film): string {
+  const src = backdropOf(film);
+  return src.includes("image.tmdb.org") ? src.replace("/w1280/", "/original/") : src;
+}
+
+/**
+ * ShuttleTV-style hero: full-bleed backdrop, inline scores, plain white
+ * Play pill + frosted More info + circular list button, segment indicators.
+ * No canvas glass and no motion library here — the backdrop crossfades
+ * with a one-shot CSS animation so scrolling stays at 60fps.
+ */
+export function Hero({ films }: { films: Film[]; volume?: string }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [noticeOff, setNoticeOff] = useState(false);
+  const { has, toggle, hydrated } = useMyList();
+  const { openPlayer } = usePlayer();
+  const film = films[index];
+
+  useEffect(() => {
+    if (paused || films.length <= 1) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setTimeout(() => setIndex((c) => (c + 1) % films.length), AUTO_ADVANCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [index, paused, films.length]);
+
+  if (!film) return null;
+
+  const select = (next: number) => setIndex(((next % films.length) + films.length) % films.length);
+  const isSeries = film.contentKind === "series";
+  const inList = hydrated && has(film.slug);
+
+  const toggleList = () => {
+    toggle(film.slug);
+    toast(inList ? "Removed from My List" : "Added to My List", { description: film.title });
+  };
+
+  return (
+    <section
+      className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
+      }}
+    >
+      <div className="absolute inset-0 bg-black">
+        <Image
+          key={film.slug}
+          src={heroBackdrop(film)}
+          alt=""
+          fill
+          priority={index === 0}
+          quality={88}
+          sizes="100vw"
+          className="hero-in object-cover object-[50%_18%]"
+        />
+        {/* Pre-mounted next slide (transparent) so advances never flash a black frame */}
+        {films.length > 1 ? (
+          <Image
+            key={`next-${films[(index + 1) % films.length].slug}`}
+            src={heroBackdrop(films[(index + 1) % films.length])}
+            alt=""
+            fill
+            quality={88}
+            sizes="100vw"
+            aria-hidden
+            className="pointer-events-none absolute inset-0 object-cover object-[50%_18%] opacity-0!"
+          />
+        ) : null}
+        <div className="hero-wash pointer-events-none absolute inset-0" />
+      </div>
+
+      {!noticeOff ? (
+        <div className="absolute bottom-6 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-3 rounded-full border border-white/[0.14] bg-black/60 py-2.5 pl-5 pr-3 text-[13px] text-white/85 backdrop-blur-xl xl:flex">
+          <Rocket size={15} className="fill-white text-white" aria-hidden />
+          <span>
+            <strong className="font-semibold text-white">Demo catalog</strong> — connect your streaming server to go live
+          </span>
+          <button
+            type="button"
+            onClick={() => setNoticeOff(true)}
+            aria-label="Dismiss notice"
+            className="grid h-7 w-7 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      ) : null}
+
+      <div className="shell relative z-10 w-full pb-12 pt-28 sm:pb-14 sm:pt-40">
+        <div key={film.slug} className="fade-up max-w-[680px]">
+          <h1 className="sr-only">{film.title}</h1>
+          {film.logo ? (
+            <div className="relative h-[64px] w-[min(560px,82vw)] sm:h-[92px] lg:h-[118px]" aria-hidden>
+              <Image
+                src={film.logo}
+                alt=""
+                fill
+                priority={index === 0}
+                sizes="(max-width: 768px) 82vw, 560px"
+                className="object-contain object-left-bottom drop-shadow-[0_8px_28px_rgba(0,0,0,0.6)]"
+              />
+            </div>
+          ) : (
+            <p aria-hidden className="text-[clamp(2.7rem,6.5vw,5.6rem)] font-extrabold leading-[0.98] tracking-[-0.03em] text-white [text-shadow:0_4px_30px_rgba(0,0,0,0.45)]">
+              {film.title}
+            </p>
+          )}
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-2 [text-shadow:0_2px_12px_rgba(0,0,0,0.8)]">
+            <RatingChips film={film} />
+            <span aria-hidden className="text-white/40">•</span>
+            <span className="text-[13px] font-semibold text-white">{film.year}</span>
+            <span aria-hidden className="text-white/40">•</span>
+            <span className="text-[13px] font-semibold text-white">
+              {isSeries ? `${film.seasons ?? 1} Season${(film.seasons ?? 1) === 1 ? "" : "s"}` : formatRuntime(film.runtime)}
+            </span>
+            <span aria-hidden className="text-white/40">•</span>
+            <span className="text-[13px] font-medium text-white/90">{film.genres.join(", ")}</span>
+          </div>
+
+          <p className="mt-3.5 line-clamp-2 max-w-[620px] text-[15px] leading-relaxed text-white/85 [text-shadow:0_2px_16px_rgba(0,0,0,0.85)]">
+            {film.synopsis}
+          </p>
+
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => openPlayer(film)}
+              aria-label={`Play ${film.title}`}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98]"
+            >
+              <Play size={17} className="fill-current" />
+              {isSeries ? "Play S1 E1" : "Play"}
+            </button>
+            <Link
+              href={`/film/${film.slug}`}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-white/35 bg-black/55 px-5 text-[15px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_30px_-12px_rgba(0,0,0,0.7)] backdrop-blur-md transition duration-200 hover:border-white/65 hover:bg-black/70 active:scale-[0.98]"
+            >
+              <Info size={17} />
+              More info
+            </Link>
+            <button
+              type="button"
+              onClick={toggleList}
+              aria-pressed={inList}
+              aria-label={inList ? `Remove ${film.title} from your list` : `Add ${film.title} to your list`}
+              title={inList ? "In My List" : "Add to My List"}
+              className={cn(
+                "grid h-11 w-11 place-items-center rounded-full border backdrop-blur-md transition duration-200 active:scale-95",
+                inList
+                  ? "border-white bg-white text-black"
+                  : "border-white/30 bg-black/35 text-white hover:border-white/60 hover:bg-black/55",
+              )}
+            >
+              {inList ? <Check size={18} strokeWidth={2.5} /> : <Plus size={18} strokeWidth={2.5} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Segments + arrows, Shuttle-style */}
+        <div className="mt-10 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-1.5" role="tablist" aria-label="Featured titles">
+            {films.map((item, itemIndex) => {
+              const active = itemIndex === index;
+              return (
+                <button
+                  key={item.slug}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={`Show ${item.title}`}
+                  onClick={() => select(itemIndex)}
+                  className={cn(
+                    "relative h-[3px] overflow-hidden rounded-full bg-white/30 transition-all duration-300",
+                    active ? "w-14" : "w-8 hover:bg-white/50",
+                  )}
+                >
+                  {active ? (
+                    <span
+                      key={`${film.slug}-${paused}`}
+                      className="absolute inset-y-0 left-0 origin-left bg-white"
+                      style={{
+                        animation: `hero-line ${AUTO_ADVANCE_MS}ms linear forwards`,
+                        animationPlayState: paused ? "paused" : "running",
+                        width: "100%",
+                      }}
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden items-center gap-2 sm:flex">
+            <button
+              type="button"
+              onClick={() => select(index - 1)}
+              aria-label="Previous featured title"
+              className="grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-black/35 text-white/80 backdrop-blur transition hover:border-white/50 hover:text-white"
+            >
+              <ChevronLeft size={17} />
+            </button>
+            <button
+              type="button"
+              onClick={() => select(index + 1)}
+              aria-label="Next featured title"
+              className="grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-black/35 text-white/80 backdrop-blur transition hover:border-white/50 hover:text-white"
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

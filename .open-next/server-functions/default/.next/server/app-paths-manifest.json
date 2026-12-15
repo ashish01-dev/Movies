@@ -1,0 +1,23 @@
+{
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/about/page": "app/about/page.js",
+  "/ai/page": "app/ai/page.js",
+  "/api/discover/route": "app/api/discover/route.js",
+  "/api/media/[...path]/route": "app/api/media/[...path]/route.js",
+  "/api/search/route": "app/api/search/route.js",
+  "/api/title/[slug]/route": "app/api/title/[slug]/route.js",
+  "/discover/page": "app/discover/page.js",
+  "/film/[slug]/page": "app/film/[slug]/page.js",
+  "/films/page": "app/films/page.js",
+  "/for-you/page": "app/for-you/page.js",
+  "/genre/[slug]/page": "app/genre/[slug]/page.js",
+  "/list/page": "app/list/page.js",
+  "/movies/page": "app/movies/page.js",
+  "/page": "app/page.js",
+  "/person/[id]/page": "app/person/[id]/page.js",
+  "/search/page": "app/search/page.js",
+  "/series/page": "app/series/page.js",
+  "/settings/page": "app/settings/page.js",
+  "/watch/[slug]/page": "app/watch/[slug]/page.js"
+}
