@@ -7,6 +7,12 @@ main = ".open-next/worker.js"
 compatibility_date = "2025-03-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Every deploy (dashboard git builds AND `wrangler deploy`) first rebuilds
+# the OpenNext worker from source — this is what makes pushed commits
+# actually appear on the live site. Never deploy the stale bundle alone.
+[build]
+command = "npx opennextjs-cloudflare build"
+
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"

@@ -4,6 +4,13 @@ The repo is already prepared: `wrangler.toml`, `open-next.config.ts`, deploy scr
 `package.json`, and `next.config.ts` calls `initOpenNextCloudflareForDev()` for local dev.
 TMDB/Gemini secrets stay server-side only.
 
+`wrangler.toml` also carries a `[build]` command (`npx opennextjs-cloudflare build`), so
+**any** `wrangler deploy` — including Cloudflare's git-integration deploy step — first
+rebuilds the worker from source. Pushed commits therefore always reach the live site;
+never deploy a stale `.open-next/` bundle by hand. (If your dashboard has custom Build /
+Deploy commands, the safe values are Build: `npx opennextjs-cloudflare build`,
+Deploy: `npx opennextjs-cloudflare deploy`.)
+
 ## One-time setup (your steps — about 5 minutes)
 
 1. **Create a Cloudflare account** at https://dash.cloudflare.com/sign-up (free plan is enough).
