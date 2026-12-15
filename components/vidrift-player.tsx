@@ -159,9 +159,21 @@ export function VidriftFrame({
               <Play size={28} className="ml-1 fill-black text-black" />
             </span>
             <span className="text-center">
-              <span className="block max-w-[80vw] truncate text-[17px] font-semibold text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.8)]">
-                {film.title}
-              </span>
+              {film.logo ? (
+                <span className="relative mx-auto block h-10 w-[min(340px,72vw)]" aria-hidden>
+                  <Image
+                    src={film.logo}
+                    alt=""
+                    fill
+                    sizes="340px"
+                    className="object-contain drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]"
+                  />
+                </span>
+              ) : (
+                <span className="block max-w-[80vw] truncate text-[17px] font-semibold text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.8)]">
+                  {film.title}
+                </span>
+              )}
               <span className="mt-1 block text-[11px] font-medium uppercase tracking-[0.18em] text-white/70">
                 {parsed.kind === "series" ? `Season ${season} · Episode ${episode} — tap to play` : "Tap to play"}
               </span>
@@ -230,7 +242,22 @@ export function VidriftPlayer({
         >
           <ArrowLeft size={14} /> Back to details
         </Link>
-        <h1 className="mt-3 text-[26px] font-medium tracking-tight text-white sm:text-[32px]">{film.title}</h1>
+        <h1 className="sr-only">{film.title}</h1>
+        {film.logo ? (
+          <div className="relative mt-3 h-11 w-[min(420px,80vw)]" aria-hidden>
+            <Image
+              src={film.logo}
+              alt=""
+              fill
+              sizes="(max-width: 640px) 80vw, 420px"
+              className="object-contain object-left"
+            />
+          </div>
+        ) : (
+          <p aria-hidden className="mt-3 text-[26px] font-medium tracking-tight text-white sm:text-[32px]">
+            {film.title}
+          </p>
+        )}
         <p className="mt-2 text-[13px] text-neutral-400">
           {film.year}
           {isSeries ? (

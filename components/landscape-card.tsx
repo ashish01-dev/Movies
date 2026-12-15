@@ -66,7 +66,21 @@ export function LandscapeCard({
 
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
         <div className="min-w-0">
-          <p className="truncate text-[16px] font-semibold leading-tight text-white">{film.title}</p>
+          {film.logo ? (
+            <div className="relative h-[26px] w-full max-w-[240px]" aria-hidden>
+              <Image
+                src={film.logo}
+                alt=""
+                fill
+                loading="lazy"
+                quality={75}
+                sizes="(max-width: 640px) 200px, 240px"
+                className="object-contain object-left-bottom drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]"
+              />
+            </div>
+          ) : (
+            <p className="truncate text-[16px] font-semibold leading-tight text-white">{film.title}</p>
+          )}
           {sub ? <p className="mt-0.5 truncate text-[12.5px] text-white/65">{sub}</p> : null}
         </div>
         {corner ? (

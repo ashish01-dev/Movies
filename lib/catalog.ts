@@ -3,18 +3,30 @@ import "server-only";
 import { ALL_FILMS, SHORTS } from "@/lib/movies-data";
 import { getLatestTmdbHero, getTitleLogo, getTmdbCatalog, getTmdbFilmBySlug, hasTmdbCredentials, parseTmdbSlug } from "@/lib/tmdb";
 
-/** Attaches official title-logo artwork to featured TMDB titles (hero surfaces). */
+const logoCache = new Map<string, string | undefined>();
+
+/**
+ * Attaches official title-logo artwork (each title's own brand lettering)
+ * to every TMDB title that has one. Results (including "none found") are
+ * memoized per process, and TMDB responses are fetch-cached 24h, so this
+ * costs one parallel sweep on a cold start and ~nothing afterwards.
+ */
 export async function withLogos(films: Film[]): Promise<Film[]> {
-  const targets = films.filter((f) => f.featured && !f.logo && f.slug.startsWith("tmdb-"));
-  if (targets.length === 0) return films;
-  const logos = await Promise.all(
-    targets.map(async (film) => {
-      const parsed = parseTmdbSlug(film.slug);
-      return parsed ? getTitleLogo(parsed.kind, parsed.id).catch(() => undefined) : undefined;
-    }),
-  );
-  const bySlug = new Map(targets.map((f, i) => [f.slug, logos[i]]));
-  return films.map((f) => (bySlug.get(f.slug) ? { ...f, logo: bySlug.get(f.slug) } : f));
+  const targets = films.filter((f) => !f.logo && f.slug.startsWith("tmdb-") && !logoCache.has(f.slug));
+  if (targets.length > 0) {
+    await Promise.all(
+      targets.map(async (film) => {
+        const parsed = parseTmdbSlug(film.slug);
+        const logo = parsed ? await getTitleLogo(parsed.kind, parsed.id).catch(() => undefined) : undefined;
+        logoCache.set(film.slug, logo);
+      }),
+    );
+  }
+  return films.map((f) => {
+    if (f.logo) return f;
+    const logo = logoCache.get(f.slug);
+    return logo ? { ...f, logo } : f;
+  });
 }
 import type { Film } from "@/lib/types";
 
@@ -40,7 +52,7 @@ async function loadCatalog(): Promise<Film[] | null> {
   try {
     const tmdbFilms = await getTmdbCatalog();
     if (tmdbFilms.length === 0) return null;
-    return [...tmdbFilms, ...SHORTS];
+    return [...(await withLogos(tmdbFilms)), ...SHORTS];
   } catch (error) {
     console.error("[catalog] TMDB fetch failed, using demo catalog:", error);
     return null;
