@@ -2,7 +2,7 @@
 # Docs: DEPLOY.md. Secrets (TMDB tokens) go in via `wrangler secret put`,
 # never in this file.
 
-name = "amovies"
+name = "movies"
 main = ".open-next/worker.js"
 compatibility_date = "2025-09-03"
 compatibility_flags = ["nodejs_compat"]
