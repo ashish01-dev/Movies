@@ -4,12 +4,13 @@
 
 name = "amovies"
 main = ".open-next/worker.js"
-compatibility_date = "2025-03-01"
+compatibility_date = "2025-09-03"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = true
 
 # Every deploy (dashboard git builds AND `wrangler deploy`) first rebuilds
 # the OpenNext worker from source — this is what makes pushed commits
-# actually appear on the live site. Never deploy the stale bundle alone.
+# actually appear on the live site. Never deploy a stale bundle alone.
 [build]
 command = "npx opennextjs-cloudflare build"
 
