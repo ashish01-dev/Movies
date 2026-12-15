@@ -8,6 +8,7 @@ import { usePlayer } from "@/components/player/player-overlay";
 import { ShareButton } from "@/components/media/share-button";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/format";
+import { recordClick } from "@/lib/clicks";
 import type { Film } from "@/lib/types";
 
 const TrailerDialog = dynamic(() => import("@/components/player/trailer-dialog").then((m) => m.TrailerDialog), {
@@ -16,6 +17,10 @@ const TrailerDialog = dynamic(() => import("@/components/player/trailer-dialog")
 
 /** Shuttle-style actions: white Play pill, frosted Trailer pill, My List pill, share circle. */
 export function FilmActions({ film }: { film: Film }) {
+  // Visiting the detail page counts as a click for the ranked Top 10.
+  useEffect(() => {
+    recordClick(film.slug);
+  }, [film.slug]);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const { openPlayer } = usePlayer();
   const isSeries = film.contentKind === "series";

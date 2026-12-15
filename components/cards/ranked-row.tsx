@@ -3,14 +3,30 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FilmCard } from "@/components/cards/film-card";
+import { getClickCounts } from "@/lib/clicks";
 import { cn } from "@/lib/format";
 import type { Film } from "@/lib/types";
 
-/** Top 10 rail: big rank numerals behind posters, Shuttle-style heading. */
+/**
+ * Top 10 rail: big rank numerals behind posters. Order is by this
+ * device's click history (most-opened first); rating order breaks ties
+ * and is the initial server-rendered order (no hydration mismatch).
+ */
 export function RankedRow({ films, title }: { films: Film[]; eyebrow?: string; title: string }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [canBack, setCanBack] = useState(false);
   const [canForward, setCanForward] = useState(false);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    setCounts(getClickCounts());
+  }, []);
+
+  const ranked = films
+    .map((film, i) => ({ film, i }))
+    .sort((a, b) => (counts[b.film.slug] ?? 0) - (counts[a.film.slug] ?? 0) || a.i - b.i)
+    .slice(0, 10)
+    .map((x) => x.film);
 
   const update = useCallback(() => {
     const el = scrollerRef.current;
@@ -51,7 +67,7 @@ export function RankedRow({ films, title }: { films: Film[]; eyebrow?: string; t
           onScroll={update}
           className="no-scrollbar flex items-start gap-2 overflow-x-auto overflow-y-hidden px-5 pb-2 pt-1 sm:px-8 lg:px-12"
         >
-          {films.map((film, index) => (
+          {ranked.map((film, index) => (
             <div key={film.slug} className="relative w-[124px] shrink-0 sm:w-[132px]">
               <span
                 aria-hidden
@@ -63,7 +79,7 @@ export function RankedRow({ films, title }: { films: Film[]; eyebrow?: string; t
                 {index + 1}
               </span>
               <div className="relative z-10 w-full">
-                <FilmCard film={film} brandTitle />
+                <FilmCard film={film} />
               </div>
             </div>
           ))}

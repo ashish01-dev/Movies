@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getProgress, saveProgress } from "@/lib/progress";
+import { clearProgress, getProgress, saveProgress } from "@/lib/progress";
 import { markWatched } from "@/lib/watched";
 import { loadSettings } from "@/lib/settings";
 import { backdropOf } from "@/lib/ratings";
@@ -87,6 +87,9 @@ export function VidriftFrame({
       download: "1",
       caps: "0",
       font: "Manrope",
+      // Best server first (per vidrift docs the player still fails over to
+      // its other sources automatically when the preferred one is down).
+      provider: "vela",
     });
     if (film.backdrop) params.set("poster", film.backdrop);
     params.set("brandLogo", `${window.location.origin}/icon.svg`);
@@ -111,14 +114,18 @@ export function VidriftFrame({
       };
       if (!data?.type) return;
       if (data.type === "vidrift:progress" && typeof data.currentTime === "number" && typeof data.duration === "number") {
-        saveProgress(film.slug, data.currentTime, data.duration);
+        saveProgress(film.slug, data.currentTime, data.duration, data.season, data.episode);
       } else if (data.type === "vidrift:ended" && typeof data.duration === "number") {
-        saveProgress(film.slug, data.duration, data.duration);
+        saveProgress(film.slug, data.duration, data.duration, data.season, data.episode);
         markWatched(film.slug);
       } else if (data.type === "vidrift:exit") {
         if (onExit) onExit();
         else router.push(`/film/${film.slug}`);
       } else if (data.type === "vidrift:episode" && typeof data.season === "number" && typeof data.episode === "number") {
+        // New episode = fresh position; drop the old episode's progress so
+        // Continue Watching never resumes the wrong episode.
+        const saved = getProgress(film.slug);
+        if (saved && (saved.season !== data.season || saved.episode !== data.episode)) clearProgress(film.slug);
         onEpisode?.(data.season, data.episode);
         if (updateUrl) window.history.replaceState(null, "", `?s=${data.season}&e=${data.episode}`);
       }
@@ -139,6 +146,8 @@ export function VidriftFrame({
     if (label !== "Auto") {
       win.postMessage({ type: "vidrift:quality-preference", label }, EMBED_ORIGIN);
     }
+    // Prefer the fastest server from the first frame (failover stays automatic).
+    win.postMessage({ type: "vidrift:set", server: "vela" }, EMBED_ORIGIN);
   };
 
   if (!parsed) return null;

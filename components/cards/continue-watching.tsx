@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { LandscapeCard } from "@/components/cards/landscape-card";
 import { ScrollRow } from "@/components/cards/scroll-row";
 import { useContinueWatching } from "@/lib/use-progress";
+import { clearProgress } from "@/lib/progress";
 import { formatClock } from "@/lib/format";
 import type { Film } from "@/lib/types";
 
@@ -61,8 +62,11 @@ export function ContinueWatching({ films }: { films: Film[] }) {
           key={film.slug}
           film={film}
           href={`/watch/${film.slug}`}
-          sub={`${formatClock(Math.max(0, entry.d - entry.t))} left`}
+          season={entry.season}
+          episode={entry.episode}
+          sub={`${entry.episode ? `S${entry.season ?? 1} E${entry.episode} · ` : ""}${formatClock(Math.max(0, entry.d - entry.t))} left`}
           progress={progress}
+          onDismiss={() => clearProgress(film.slug)}
         />
       ))}
     </ScrollRow>

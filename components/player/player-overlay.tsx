@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/format";
 import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
+import { recordClick } from "@/lib/clicks";
 import type { Film } from "@/lib/types";
 
 // Player implementations are heavy (embed logic / custom shell) and only
@@ -52,6 +53,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setClosing(false);
     setSelection(sel ?? {});
     setFilm(next);
+    recordClick(next.slug);
   }, []);
 
   const close = useCallback(() => {

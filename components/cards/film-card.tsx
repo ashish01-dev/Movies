@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
 import { Check, Plus, Star } from "lucide-react";
 import { useMyList } from "@/components/auth/my-list-provider";
 import { useMediaModal } from "@/components/media/media-modal";
@@ -20,15 +19,12 @@ export function FilmCard({
   progress,
   highlight,
   className,
-  brandTitle = false,
 }: {
   film: Film;
   priority?: boolean;
   progress?: number;
   highlight?: string;
   className?: string;
-  /** Show the title's official brand logo artwork instead of text (homepage). */
-  brandTitle?: boolean;
 }) {
   const renderTitle = () => {
     const q = highlight?.trim();
@@ -47,24 +43,6 @@ export function FilmCard({
   };
   const { has, toggle, hydrated } = useMyList();
   const { open } = useMediaModal();
-  // Brand-title rescue: if the server didn't attach logo artwork (e.g. a
-  // cold Worker isolate dropped some parallel fetches), fetch this title's
-  // logo on demand so homepage cards still show real brand lettering.
-  const [rescuedLogo, setRescuedLogo] = useState<string | undefined>(undefined);
-  useEffect(() => {
-    if (!brandTitle || film.logo || rescuedLogo || !film.slug.startsWith("tmdb-")) return;
-    let alive = true;
-    fetch(`/api/title/${film.slug}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json: { logo?: string } | null) => {
-        if (alive && json?.logo) setRescuedLogo(json.logo);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [brandTitle, film.logo, film.slug, rescuedLogo]);
-  const brandLogo = film.logo ?? rescuedLogo;
   const isSeries = film.contentKind === "series";
   const inList = hydrated && has(film.slug);
   const imdb = film.ratings?.imdb ?? film.rating;
@@ -108,21 +86,7 @@ export function FilmCard({
         </div>
 
         <div className="mt-2">
-          {brandTitle && brandLogo && !highlight ? (
-            <div className="relative h-[22px] w-full" aria-hidden>
-              <Image
-                src={brandLogo}
-                alt=""
-                fill
-                loading="lazy"
-                quality={75}
-                sizes="(max-width: 640px) 132px, (max-width: 1024px) 164px, 200px"
-                className="object-contain object-left"
-              />
-            </div>
-          ) : (
-            <p className="truncate font-display text-[13.5px] font-medium leading-[1.25] text-white">{renderTitle()}</p>
-          )}
+          <p className="truncate font-display text-[13.5px] font-medium leading-[1.25] text-white">{renderTitle()}</p>
           <div className="mt-[3px] flex items-center gap-1.5 text-[11.5px] text-neutral-500">
             <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-neutral-300 tabular-nums">
               <Star size={10} className="fill-[#f5c518] text-[#f5c518]" />

@@ -23,7 +23,7 @@ export function useContinueWatching() {
   return {
     mounted,
     entries: Object.entries(entries)
-      .filter(([, entry]) => entry.d > 0 && entry.t / entry.d > 0.02 && entry.t / entry.d < 0.95)
+      .filter(([, entry]) => entry.d > 0 && entry.t / entry.d > 0.02 && entry.t / entry.d < 0.95 && Date.now() - entry.at < 90 * 24 * 60 * 60 * 1000)
       .sort((a, b) => b[1].at - a[1].at),
   };
 }

@@ -26,6 +26,7 @@ import { toast } from "@/lib/toast";
 import { backdropOf, getRatings } from "@/lib/ratings";
 import { cn, formatRuntime, initials } from "@/lib/format";
 import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
+import { recordClick } from "@/lib/clicks";
 import type { CastMember, Film } from "@/lib/types";
 
 // Inline embed for the Download action — loaded only when requested.
@@ -68,6 +69,7 @@ export function MediaModalProvider({ films, children }: { films: Film[]; childre
     window.clearTimeout(timerRef.current);
     setClosing(false);
     setSlug(next);
+    recordClick(next);
   }, []);
 
   // Smooth exit first (fade + sink), then unmount — like Shuttle's sheet.

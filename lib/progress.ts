@@ -5,6 +5,9 @@ export interface ProgressEntry {
   d: number;
   /** Last updated, epoch ms. */
   at: number;
+  /** Season/episode this position belongs to (series only). */
+  season?: number;
+  episode?: number;
 }
 
 const KEY = "nocturne:progress:v1";
@@ -40,7 +43,7 @@ export function getProgress(slug: string): ProgressEntry | null {
   return readAll()[slug] ?? null;
 }
 
-export function saveProgress(slug: string, time: number, duration: number) {
+export function saveProgress(slug: string, time: number, duration: number, season?: number, episode?: number) {
   if (!Number.isFinite(time) || !Number.isFinite(duration) || duration <= 0) return;
   if (time < 5) return;
 
@@ -50,7 +53,14 @@ export function saveProgress(slug: string, time: number, duration: number) {
   if (ratio >= 0.98 || ratio <= 0.01) {
     delete all[slug];
   } else {
-    all[slug] = { t: Math.floor(time), d: Math.floor(duration), at: Date.now() };
+    const prev = all[slug];
+    all[slug] = {
+      t: Math.floor(time),
+      d: Math.floor(duration),
+      at: Date.now(),
+      season: season ?? prev?.season,
+      episode: episode ?? prev?.episode,
+    };
   }
 
   writeAll(all);

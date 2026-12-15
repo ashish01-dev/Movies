@@ -391,6 +391,33 @@ export async function getLatestTmdbHero(limit = 6): Promise<Film[]> {
   return enriched.map((f) => ({ ...f, featured: true }));
 }
 
+/**
+ * Newest releases (now-playing movies + on-the-air series, release-date
+ * desc) as lightweight list items with posters — powers the homepage
+ * "Newly released" row without per-title detail calls.
+ */
+export async function getNewReleases(limit = 14): Promise<Film[]> {
+  if (!hasTmdbCredentials()) return [];
+  const [movies, series] = await Promise.all([
+    tmdbFetch("/movie/now_playing?language=en-US&page=1", 3600).catch(() => null),
+    tmdbFetch("/tv/on_the_air?language=en-US&page=1", 3600).catch(() => null),
+  ]);
+  const dateOf = (item: TmdbListItem) => item.release_date ?? item.first_air_date ?? "";
+  const entries: Array<{ film: Film; date: string }> = [];
+  const collect = (data: unknown, kind: Kind) => {
+    const items = ((data as { results?: TmdbListItem[] } | null)?.results ?? []).filter((i) => i.poster_path);
+    for (const item of items) entries.push({ film: basicFilm(item, kind), date: dateOf(item) });
+  };
+  collect(movies, "movie");
+  collect(series, "series");
+  const seen = new Set<string>();
+  return entries
+    .filter((e) => (seen.has(e.film.slug) ? false : (seen.add(e.film.slug), true)))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, limit)
+    .map((e) => e.film);
+}
+
 /** Official title logo artwork for a TMDB title (each movie's own lettering), or undefined. */
 export async function getTitleLogo(kind: Kind, id: number): Promise<string | undefined> {
   try {

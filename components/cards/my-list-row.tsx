@@ -15,5 +15,5 @@ export function MyListRow({ films }: { films: Film[] }) {
 
   if (saved.length === 0) return null;
 
-  return <FilmRow eyebrow="Saved for later" title="My list" films={saved} href="/films" brandTitle />;
+  return <FilmRow eyebrow="Saved for later" title="My list" films={saved} href="/films" />;
 }

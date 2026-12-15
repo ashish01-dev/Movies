@@ -16,7 +16,6 @@ export function FilmRow({
   href,
   progressBySlug,
   priorityCount = 0,
-  brandTitle = false,
 }: {
   eyebrow?: string;
   title: string;
@@ -24,7 +23,6 @@ export function FilmRow({
   href?: string;
   progressBySlug?: Record<string, number>;
   priorityCount?: number;
-  brandTitle?: boolean;
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [canBack, setCanBack] = useState(false);
@@ -88,7 +86,6 @@ export function FilmRow({
                 film={film}
                 priority={index < priorityCount}
                 progress={progressBySlug?.[film.slug]}
-                brandTitle={brandTitle}
               />
             </div>
           ))}

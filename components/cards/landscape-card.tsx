@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { X } from "lucide-react";
 import { usePlayer } from "@/components/player/player-overlay";
 import { cn } from "@/lib/format";
 import { backdropOf } from "@/lib/ratings";
@@ -20,6 +21,9 @@ export function LandscapeCard({
   sub,
   corner,
   progress,
+  season,
+  episode,
+  onDismiss,
   className,
 }: {
   film: Film;
@@ -29,6 +33,9 @@ export function LandscapeCard({
   sub?: string;
   corner?: string;
   progress?: number;
+  season?: number;
+  episode?: number;
+  onDismiss?: () => void;
   className?: string;
 }) {
   const { openPlayer } = usePlayer();
@@ -96,11 +103,41 @@ export function LandscapeCard({
     </>
   );
 
+  const dismiss = onDismiss ? (
+    <span
+      role="button"
+      tabIndex={0}
+      aria-label={`Remove ${film.title} from Continue watching`}
+      className="absolute right-3 top-3 z-20 grid h-8 w-8 cursor-pointer place-items-center rounded-[10px] bg-black/65 text-white/85 opacity-0 backdrop-blur-sm transition duration-200 hover:bg-black/85 hover:text-white focus-visible:opacity-100 group-hover:opacity-100 max-lg:opacity-100"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onDismiss();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          onDismiss();
+        }
+      }}
+    >
+      <X size={15} />
+    </span>
+  ) : null;
+
   if (playsInScreen) {
     return (
-      <button type="button" onClick={() => openPlayer(film)} aria-label={`Play ${film.title}`} className={cls}>
+      <span className={cn(cls, "block")}>
         {inner}
-      </button>
+        <button
+          type="button"
+          onClick={() => openPlayer(film, { season, episode })}
+          aria-label={`Play ${film.title}`}
+          className="absolute inset-0 z-10 h-full w-full cursor-pointer"
+        />
+        {dismiss}
+      </span>
     );
   }
 

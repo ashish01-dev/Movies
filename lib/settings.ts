@@ -32,6 +32,7 @@ export interface Settings {
 
 export const HOME_SECTIONS: Array<{ id: string; label: string }> = [
   { id: "continue", label: "Continue Watching" },
+  { id: "newly-released", label: "Newly Released" },
   { id: "trending-movies", label: "Trending Movies" },
   { id: "top10", label: "Top 10 on Amovies" },
   { id: "trending-series", label: "Trending Series" },
@@ -39,7 +40,6 @@ export const HOME_SECTIONS: Array<{ id: string; label: string }> = [
   { id: "certified", label: "Certified Fresh" },
   { id: "popular", label: "Popular Movies" },
   { id: "mylist", label: "My List" },
-  { id: "shorts", label: "Free to Watch · Open Cinema" },
 ];
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -74,7 +74,12 @@ export function loadSettings(): Settings {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    // Merge home-layout by id so newly added sections appear (visible) in
+    // their curated position even for settings saved by older versions.
+    const homeLayout = HOME_SECTIONS.map(
+      (s) => parsed.homeLayout?.find((o) => o.id === s.id) ?? { id: s.id, hidden: false },
+    );
+    return { ...DEFAULT_SETTINGS, ...parsed, homeLayout };
   } catch {
     return DEFAULT_SETTINGS;
   }

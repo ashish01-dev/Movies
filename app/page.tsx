@@ -6,12 +6,12 @@ import { MyListRow } from "@/components/cards/my-list-row";
 import { OrderedSections } from "@/components/media/ordered-sections";
 import { RankedRow } from "@/components/cards/ranked-row";
 import { ScrollRow } from "@/components/cards/scroll-row";
-import { getFilms, getHeroFilms, getTopRated, withLogos } from "@/lib/server/catalog";
+import { getFilms, getHeroFilms, getNewReleases, getTopRated, withLogos } from "@/lib/server/catalog";
 
 const UPCOMING_PILLS = ["In 2 days", "In 3 days", "Next week", "In 5 days", "Coming soon", "In 1 week"];
 
 export default async function HomePage() {
-  const [catalogFilms, heroFilms] = await Promise.all([getFilms(), getHeroFilms()]);
+  const [catalogFilms, heroFilms, newlyReleased] = await Promise.all([getFilms(), getHeroFilms(), getNewReleases()]);
   const films = await withLogos(catalogFilms);
   const featured = heroFilms.length > 0 ? heroFilms : films.filter((f) => f.featured).slice(0, 6);
   const trending =
@@ -21,7 +21,9 @@ export default async function HomePage() {
           .filter((f) => f.contentKind !== "series" && f.collection !== "Open Cinema")
           .sort((a, b) => (b.ratings?.tmdb ?? b.rating) - (a.ratings?.tmdb ?? a.rating))
           .slice(0, 12);
-  const topMovies = getTopRated(films, 20).filter((f) => f.contentKind !== "series").slice(0, 10);
+  // Candidate pool for the click-ranked Top 10 (RankedRow reorders by
+  // this device's click history, falling back to rating order).
+  const topMovies = getTopRated(films, 40).filter((f) => f.contentKind !== "series").slice(0, 30);
   const series = films.filter((film) => film.contentKind === "series");
   const certifiedFresh = films
     .filter((film) => (film.ratings?.rottenTomatoes ?? 0) >= 93 && film.contentKind !== "series")
@@ -30,16 +32,23 @@ export default async function HomePage() {
     .filter((film) => film.contentKind !== "series" && film.collection !== "Open Cinema")
     .sort((a, b) => (b.ratings?.tmdb ?? b.rating) - (a.ratings?.tmdb ?? a.rating))
     .slice(0, 12);
-  const shorts = films.filter((film) => film.collection === "Open Cinema");
 
   const sections = [
     {
       id: "continue",
       node: <ContinueWatching films={films} />,
     },
+    ...(newlyReleased.length > 0
+      ? [
+          {
+            id: "newly-released",
+            node: <FilmRow title="Newly released" films={newlyReleased} href="/discover" />,
+          },
+        ]
+      : []),
     {
       id: "trending-movies",
-      node: <FilmRow title="Trending movies this week" films={trending} href="/movies" priorityCount={5} brandTitle />,
+      node: <FilmRow title="Trending movies this week" films={trending} href="/movies" priorityCount={5} />,
     },
     {
       id: "top10",
@@ -47,7 +56,7 @@ export default async function HomePage() {
     },
     {
       id: "trending-series",
-      node: <FilmRow title="Trending series this week" films={series} href="/series" brandTitle />,
+      node: <FilmRow title="Trending series this week" films={series} href="/series" />,
     },
     {
       id: "upcoming",
@@ -68,19 +77,15 @@ export default async function HomePage() {
     },
     {
       id: "certified",
-      node: <FilmRow title="Certified fresh" films={certifiedFresh} href="/movies" brandTitle />,
+      node: <FilmRow title="Certified fresh" films={certifiedFresh} href="/movies" />,
     },
     {
       id: "popular",
-      node: <FilmRow title="Popular movies" films={popularMovies} href="/movies" brandTitle />,
+      node: <FilmRow title="Popular movies" films={popularMovies} href="/movies" />,
     },
     {
       id: "mylist",
       node: <MyListRow films={films} />,
-    },
-    {
-      id: "shorts",
-      node: <FilmRow title="Free to watch · Open Cinema shorts" films={shorts} href="/films" brandTitle />,
     },
   ];
 

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { ALL_FILMS, SHORTS } from "@/lib/movies-data";
-import { getLatestTmdbHero, getTitleLogo, getTmdbCatalog, getTmdbFilmBySlug, hasTmdbCredentials, parseTmdbSlug } from "@/lib/server/tmdb";
+import { getLatestTmdbHero, getNewReleases as fetchNewReleases, getTitleLogo, getTmdbCatalog, getTmdbFilmBySlug, hasTmdbCredentials, parseTmdbSlug } from "@/lib/server/tmdb";
 
 const logoCache = new Map<string, string | undefined>();
 
@@ -156,6 +156,34 @@ export function getHeroFilms(): Promise<Film[]> {
     });
   }
   return heroPromise;
+}
+
+let newData: Film[] | null = null;
+let newAt = 0;
+let newPromise: Promise<Film[]> | null = null;
+
+/** Homepage "Newly released" row — stale-while-revalidate like the hero. */
+export function getNewReleases(): Promise<Film[]> {
+  const now = Date.now();
+  if (newData && now - newAt <= CACHE_TTL_MS) return Promise.resolve(newData);
+  if (!newPromise) {
+    newPromise = fetchNewReleases(14)
+      .then((fresh) => {
+        newPromise = null;
+        if (fresh.length > 0) {
+          newData = fresh;
+          newAt = Date.now();
+          return fresh;
+        }
+        return newData ?? [];
+      })
+      .catch(() => {
+        newPromise = null;
+        return newData ?? [];
+      });
+  }
+  // Serve stale instantly when available; await only on a cold cache.
+  return newData ? Promise.resolve(newData) : newPromise;
 }
 
 export async function getFilm(slug: string): Promise<Film | undefined> {
