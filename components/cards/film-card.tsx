@@ -19,12 +19,15 @@ export function FilmCard({
   progress,
   highlight,
   className,
+  brandTitle = false,
 }: {
   film: Film;
   priority?: boolean;
   progress?: number;
   highlight?: string;
   className?: string;
+  /** Show the title's official brand logo artwork instead of text (homepage). */
+  brandTitle?: boolean;
 }) {
   const renderTitle = () => {
     const q = highlight?.trim();
@@ -86,7 +89,21 @@ export function FilmCard({
         </div>
 
         <div className="mt-2">
-          <p className="truncate font-display text-[13.5px] font-medium leading-[1.25] text-white">{renderTitle()}</p>
+          {brandTitle && film.logo && !highlight ? (
+            <div className="relative h-[22px] w-full" aria-hidden>
+              <Image
+                src={film.logo}
+                alt=""
+                fill
+                loading="lazy"
+                quality={75}
+                sizes="(max-width: 640px) 132px, (max-width: 1024px) 164px, 200px"
+                className="object-contain object-left"
+              />
+            </div>
+          ) : (
+            <p className="truncate font-display text-[13.5px] font-medium leading-[1.25] text-white">{renderTitle()}</p>
+          )}
           <div className="mt-[3px] flex items-center gap-1.5 text-[11.5px] text-neutral-500">
             <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-neutral-300 tabular-nums">
               <Star size={10} className="fill-[#f5c518] text-[#f5c518]" />

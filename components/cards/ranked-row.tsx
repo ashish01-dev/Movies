@@ -63,7 +63,7 @@ export function RankedRow({ films, title }: { films: Film[]; eyebrow?: string; t
                 {index + 1}
               </span>
               <div className="relative z-10 w-full">
-                <FilmCard film={film} />
+                <FilmCard film={film} brandTitle />
               </div>
             </div>
           ))}

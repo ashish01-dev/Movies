@@ -40,7 +40,28 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
     return () => window.clearTimeout(timer);
   }, [index, paused, films.length]);
 
+  // Brand-title guarantee: if the current slide arrived without logo
+  // artwork, fetch it on demand so the hero never settles for plain text
+  // when TMDB has the title's real lettering.
+  const [logoOverrides, setLogoOverrides] = useState<Record<string, string>>({});
+  const currentSlug = film?.slug;
+  const currentHasLogo = !!film?.logo;
+  useEffect(() => {
+    if (!currentSlug || currentHasLogo || !currentSlug.startsWith("tmdb-")) return;
+    let alive = true;
+    fetch(`/api/title/${currentSlug}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: { logo?: string } | null) => {
+        if (alive && json?.logo) setLogoOverrides((prev) => ({ ...prev, [currentSlug]: json.logo! }));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [currentSlug, currentHasLogo]);
+
   if (!film) return null;
+  const heroLogo = film.logo ?? logoOverrides[film.slug];
 
   const select = (next: number) => setIndex(((next % films.length) + films.length) % films.length);
   const isSeries = film.contentKind === "series";
@@ -108,10 +129,10 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
       <div className="shell relative z-10 w-full pb-10 pt-24 sm:pb-14 sm:pt-40">
         <div key={film.slug} className="fade-up max-w-[680px]">
           <h1 className="sr-only">{film.title}</h1>
-          {film.logo ? (
+          {heroLogo ? (
             <div className="relative h-[64px] w-[min(560px,82vw)] sm:h-[92px] lg:h-[118px]" aria-hidden>
               <Image
-                src={film.logo}
+                src={heroLogo}
                 alt=""
                 fill
                 priority={index === 0}

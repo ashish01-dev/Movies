@@ -39,7 +39,7 @@ export default async function HomePage() {
     },
     {
       id: "trending-movies",
-      node: <FilmRow title="Trending movies this week" films={trending} href="/movies" priorityCount={5} />,
+      node: <FilmRow title="Trending movies this week" films={trending} href="/movies" priorityCount={5} brandTitle />,
     },
     {
       id: "top10",
@@ -47,7 +47,7 @@ export default async function HomePage() {
     },
     {
       id: "trending-series",
-      node: <FilmRow title="Trending series this week" films={series} href="/series" />,
+      node: <FilmRow title="Trending series this week" films={series} href="/series" brandTitle />,
     },
     {
       id: "upcoming",
@@ -68,11 +68,11 @@ export default async function HomePage() {
     },
     {
       id: "certified",
-      node: <FilmRow title="Certified fresh" films={certifiedFresh} href="/movies" />,
+      node: <FilmRow title="Certified fresh" films={certifiedFresh} href="/movies" brandTitle />,
     },
     {
       id: "popular",
-      node: <FilmRow title="Popular movies" films={popularMovies} href="/movies" />,
+      node: <FilmRow title="Popular movies" films={popularMovies} href="/movies" brandTitle />,
     },
     {
       id: "mylist",
@@ -80,7 +80,7 @@ export default async function HomePage() {
     },
     {
       id: "shorts",
-      node: <FilmRow title="Free to watch · Open Cinema shorts" films={shorts} href="/films" />,
+      node: <FilmRow title="Free to watch · Open Cinema shorts" films={shorts} href="/films" brandTitle />,
     },
   ];
 
