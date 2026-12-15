@@ -25,6 +25,7 @@ import { Spoiler } from "@/components/spoiler";
 import { toast } from "@/lib/toast";
 import { backdropOf, getRatings } from "@/lib/ratings";
 import { cn, formatRuntime, initials } from "@/lib/format";
+import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
 import type { CastMember, Film } from "@/lib/types";
 
 // Inline embed for the Download action — loaded only when requested.
@@ -146,14 +147,13 @@ function MediaModal({
   }, [slug]);
 
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    lockScroll();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = previous;
+      unlockScroll();
       window.removeEventListener("keydown", onKey);
     };
   }, [onClose]);
@@ -252,7 +252,7 @@ function MediaModal({
                 </p>
               </div>
             ) : (
-              <div className="relative aspect-[16/9] max-h-[540px] w-full overflow-hidden bg-[#111]">
+              <div className="relative aspect-[16/10] max-h-[540px] min-h-[232px] w-full overflow-hidden bg-[#111] sm:aspect-[16/9] sm:min-h-0">
                 <Image src={backdropOf(film)} alt="" fill priority sizes="(max-width: 1000px) 100vw, 1000px" quality={88} className="object-cover object-[50%_18%]" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-black/20" />
               </div>
@@ -269,7 +269,7 @@ function MediaModal({
             <div className={cn("absolute inset-x-0 bottom-0 px-4 pb-4 sm:px-8 sm:pb-5", embedOpen && "hidden")}>
               <h2 className="sr-only">{film.title}</h2>
               {film.logo ? (
-                <div className="relative h-[54px] w-[min(440px,74vw)] sm:h-[88px]" aria-hidden>
+                <div className="relative h-[46px] w-[min(440px,74vw)] sm:h-[88px]" aria-hidden>
                   <Image
                     src={film.logo}
                     alt=""
@@ -279,11 +279,11 @@ function MediaModal({
                   />
                 </div>
               ) : (
-                <p aria-hidden className="max-w-[20ch] break-words text-[clamp(1.55rem,6.5vw,3.4rem)] font-extrabold leading-[1.04] tracking-tight text-white [text-shadow:0_4px_24px_rgba(0,0,0,0.6)]">
+                <p aria-hidden className="max-w-[20ch] break-words text-[clamp(1.35rem,6.5vw,3.4rem)] font-extrabold leading-[1.04] tracking-tight text-white [text-shadow:0_4px_24px_rgba(0,0,0,0.6)]">
                   {film.title}
                 </p>
               )}
-              <p className="mt-2 text-[12.5px] font-semibold leading-snug text-white/90 [text-shadow:0_2px_10px_rgba(0,0,0,0.8)] sm:mt-3 sm:text-[13.5px]">
+              <p className="mt-2 line-clamp-1 text-[12.5px] font-semibold leading-snug text-white/90 [text-shadow:0_2px_10px_rgba(0,0,0,0.8)] sm:mt-3 sm:text-[13.5px]">
                 {film.genres.map((g, i) => (
                   <span key={g}>
                     {i > 0 ? <span className="mx-1.5 text-white/40">•</span> : null}
@@ -321,7 +321,7 @@ function MediaModal({
                   onClick={() =>
                     toast("Trailer server coming soon", { description: "Trailers stream here once the playing server is wired in." })
                   }
-                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-white/25 bg-black/60 px-4 text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md transition hover:border-white/60 hover:bg-black/80 active:scale-[0.98] sm:h-11 sm:px-5 sm:text-[15px]"
+                  className="hidden h-10 items-center gap-2 rounded-[10px] border border-white/25 bg-black/60 px-4 text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md transition hover:border-white/60 hover:bg-black/80 active:scale-[0.98] sm:inline-flex sm:h-11 sm:px-5 sm:text-[15px]"
                 >
                   <Clapperboard size={16} />
                   Trailer
@@ -457,8 +457,8 @@ function MediaModal({
 
             {collectionMembers.length >= 2 ? (
               <section className="mt-10" aria-label={`${film.collection} Collection`}>
-                <h3 className="text-[20px] font-semibold text-white">{film.collection} Collection</h3>
-                <div className="no-scrollbar -mx-5 mt-5 flex items-start overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8">
+                <h3 className="text-[18px] font-semibold text-white sm:text-[20px]">{film.collection} Collection</h3>
+                <div className="no-scrollbar -mx-4 mt-5 flex items-start overflow-x-auto px-4 pb-1 sm:-mx-8 sm:px-8">
                   {collectionMembers.map((member, i) => {
                     const current = member.slug === film.slug;
                     return (
