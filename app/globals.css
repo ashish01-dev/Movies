@@ -18,6 +18,7 @@
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-satoshi), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-ui: var(--font-inter), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
   --ease-swift: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-glide: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -166,6 +167,17 @@
 
   button {
     cursor: pointer;
+  }
+
+  /* UI chrome — navbar, tabs, buttons, inputs, chips — in Inter. */
+  button,
+  input,
+  select,
+  textarea,
+  nav a,
+  [role="tab"],
+  [role="tablist"] button {
+    font-family: var(--font-ui);
   }
 
   img {

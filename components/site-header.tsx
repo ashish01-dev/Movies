@@ -125,7 +125,6 @@ export function SiteHeader() {
 
           <nav aria-label="Primary" className="absolute left-1/2 hidden -translate-x-1/2 lg:block">
             <div className="relative">
-              <span aria-hidden className="pointer-events-none absolute -top-[5px] left-[16%] right-[16%] z-10 h-[8px] rounded-[10px] bg-white/70 blur-[3px]" />
               <GlassButtonGroup aria-label="Primary" size="lg" material="tinted" className="bg-[#0d1114]/85 text-white">
                 {NAV.map((link) => {
                   const active = isActive(link.href, link.label);
@@ -152,7 +151,6 @@ export function SiteHeader() {
 
           <div className="flex shrink-0 items-center gap-2">
             <div className="relative">
-              <span aria-hidden className="pointer-events-none absolute -top-[5px] left-[22%] right-[22%] z-10 h-[8px] rounded-[10px] bg-white/70 blur-[3px]" />
               <GlassButtonGroup aria-label="Quick actions" size="lg" material="tinted" className="bg-[#0d1114]/85 text-white">
                 <GlassButtonGroupItem onClick={open} aria-label="Search (Ctrl K)" className="w-11 !px-0">
                   <Search />
@@ -288,7 +286,6 @@ export function SiteHeader() {
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="relative mx-auto w-full max-w-[400px]">
-          <span aria-hidden className="pointer-events-none absolute -top-[4px] left-[20%] right-[20%] z-10 h-[6px] rounded-[10px] bg-white/70 blur-[3px]" />
           <GlassButtonGroup aria-label="Mobile" size="lg" material="tinted" className="w-full bg-[#0d1114]/85 text-white">
             {NAV.map((link) => {
               const Icon = link.icon;
