@@ -1,9 +1,0 @@
-{
-  "version": 1,
-  "functions": {
-    "/api/discover": {},
-    "/api/media/[...path]": {},
-    "/api/search": {},
-    "/api/title/[slug]": {}
-  }
-}
