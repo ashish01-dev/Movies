@@ -60,8 +60,44 @@ to any previous version.
   media storage is needed on Cloudflare. The 7 open-cinema shorts stream from archive.org.
 - The old self-hosted `/api/media` route (filesystem, `MEDIA_ROOT`) is **not** used by the
   current UI and won't run on Workers — ignore it unless you self-host files later.
-- Optional upgrade later: R2/KV incremental cache via OpenNext (`defineCloudflareConfig`
-  with `incrementalCache`) if you want ISR shared across isolates at scale. Not needed to launch.
+- ISR/prerender pages are cached in R2 (`NEXT_INC_CACHE_R2_BUCKET`, see
+  `open-next.config.ts`) and served from the edge across isolates.
+- Security headers (CSP, HSTS, nosniff, frame/referrer/permissions policies) are sent by
+  `next.config.ts`; public APIs are per-IP rate-limited in-isolate.
+
+## Cloudflare performance settings worth checking (dashboard)
+
+Zone-level toggles apply to a custom domain (not `workers.dev`); worker-level ones apply everywhere:
+
+- **Workers & Pages → `movies` → Settings → Advanced:** observability/logs on (already set in
+  `wrangler.toml`); Smart Placement can be enabled to co-locate the worker near TMDB/origin —
+  test before/after, keep only if latency improves.
+- **Custom domain zone → Speed:** enable Brotli, HTTP/3 (QUIC), Early Hints; Auto Minify is
+  unnecessary (build output is already minified) — leave off to avoid double-processing.
+- **Caching → Tiered Cache:** enable (free) so edge caches share entries; Cache Rules are
+  unnecessary — the worker already sends precise `Cache-Control`/`s-maxage` headers.
+- **Workers Builds:** build command `npm run build` now produces the OpenNext bundle itself
+  (see `scripts/build.mjs`), or set it explicitly to `npx opennextjs-cloudflare build`;
+  deploy command `npx wrangler deploy`.
+
+## Supabase auth setup (Google + email)
+
+Code is wired (browser client in `lib/supabase/client.ts`, session sync in
+`components/auth/auth-provider.tsx`, Google/email UI in the profile menu) and activates
+automatically once the public env vars exist — the local demo auth stays as fallback.
+
+1. Create/select a project at supabase.com → **Settings → API**: copy Project URL + `anon` key.
+2. Locally add to `.env.local`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+   On Cloudflare add the same two as **Vars** (they’re public by design) on the `movies` worker,
+   then redeploy. Rebuild required — `NEXT_PUBLIC_*` values are baked in at build time.
+3. **Authentication → URL Configuration:** Site URL = `https://movies.ashish-jayshreeram.workers.dev`;
+   add Redirect URL `http://localhost:3000/` for local dev.
+4. **Authentication → Providers → Google:** enable, paste a Google OAuth Web client
+   id/secret (Google Cloud Console → APIs & Services → Credentials), and add Supabase’s
+   callback `https://<project-ref>.supabase.co/auth/v1/callback` as an authorized redirect URI there.
+5. Email/password works out of the box once the vars exist (email confirmation can be toggled
+   under Authentication → Providers → Email). Moving watchlist/history into Supabase tables
+   with RLS is the next step when you’re ready to sync across devices.
 
 ## Local development (unchanged)
 

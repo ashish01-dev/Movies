@@ -18,6 +18,11 @@ command = "npx opennextjs-cloudflare build"
 directory = ".open-next/assets"
 binding = "ASSETS"
 
+# OpenNext incremental cache (ISR/prerender) in R2 — see open-next.config.ts
+[[r2_buckets]]
+binding = "NEXT_INC_CACHE_R2_BUCKET"
+bucket_name = "amovies-inc-cache"
+
 # Cloudflare Images binding for next/image optimization on Workers
 # (without it, /_next/image requests fall back to CPU resizing and can 500
 # on large originals).

@@ -66,6 +66,18 @@ function makeRecoveryKey() {
   return `${chunk()}-${chunk()}-${chunk()}-${chunk()}`;
 }
 
+/** Multicolor Google "G" mark for the Supabase OAuth button. */
+function GoogleG({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 4.5-5.5 4.5-8.8Z" />
+      <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1 .7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.3v3.1C3.3 21.3 7.3 24 12 24Z" />
+      <path fill="#FBBC05" d="M5.4 14.4A7.2 7.2 0 0 1 5 12c0-.9.2-1.7.4-2.4V6.5H1.3A11.9 11.9 0 0 0 0 12c0 1.9.5 3.7 1.3 5.3l4.1-3Z" />
+      <path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.5l4.1 3.1C6.3 6.8 8.9 4.7 12 4.7Z" />
+    </svg>
+  );
+}
+
 const inputCls =
   "h-10 w-full rounded-lg border border-white/10 bg-white/[0.05] px-3.5 text-[14px] text-white placeholder:text-neutral-500 outline-none transition focus:border-white/35 focus:bg-white/[0.07] sm:h-11 sm:rounded-xl";
 const labelCls = "text-[14px] font-medium text-white";
@@ -124,7 +136,7 @@ function PasswordInput({
  */
 export function ProfileMenu() {
   const router = useRouter();
-  const { user, signIn, signOut } = useAuth();
+  const { user, signIn, signOut, supabaseReady, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
   const { ids } = useMyList();
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -138,6 +150,10 @@ export function ProfileMenu() {
   const [generatedKey, setGeneratedKey] = useState("");
   const [copied, setCopied] = useState(false);
   const [readyFeed, setReadyFeed] = useState(true);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [supaEmail, setSupaEmail] = useState("");
+  const [supaPassword, setSupaPassword] = useState("");
+  const [supaError, setSupaError] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const signupFormRef = useRef<HTMLFormElement>(null);
@@ -208,6 +224,50 @@ export function ProfileMenu() {
     setError(null);
     setBusy(true);
     window.setTimeout(() => completeAuth(username.trim(), "Welcome back"), 700);
+  };
+
+  const submitGoogle = async () => {
+    setSupaError(null);
+    setBusy(true);
+    const err = await signInWithGoogle();
+    setBusy(false);
+    if (err) setSupaError(err);
+    // On success the browser redirects to Google and back with a session.
+  };
+
+  const submitSupaEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supaEmail.trim() || supaPassword.length < 6) {
+      setSupaError("Enter your email and a password of at least 6 characters.");
+      return;
+    }
+    setSupaError(null);
+    setBusy(true);
+    const err = await signInWithEmail(supaEmail, supaPassword);
+    setBusy(false);
+    if (err) {
+      setSupaError(err);
+      return;
+    }
+    setDialogOpen(false);
+    toast.success("Signed in", { description: "Welcome back to Amovies." });
+  };
+
+  const submitSupaSignUp = async () => {
+    if (!supaEmail.trim() || supaPassword.length < 6) {
+      setSupaError("Enter your email and a password of at least 6 characters.");
+      return;
+    }
+    setSupaError(null);
+    setBusy(true);
+    const notice = await signUpWithEmail(supaEmail, supaPassword);
+    setBusy(false);
+    if (notice) {
+      setSupaError(notice);
+      return;
+    }
+    setDialogOpen(false);
+    toast.success("Account created", { description: "You're signed in to Amovies." });
   };
 
   const submitSignUp = (e: React.FormEvent) => {
@@ -470,6 +530,77 @@ export function ProfileMenu() {
                       </button>
                     </div>
                   </form>
+
+                  {supabaseReady ? (
+                    <>
+                      <div className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.16em] text-neutral-500">
+                        <span aria-hidden className="h-px flex-1 bg-white/10" />
+                        Or continue with
+                        <span aria-hidden className="h-px flex-1 bg-white/10" />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void submitGoogle()}
+                        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border border-white/15 bg-white/[0.06] text-[14px] font-semibold text-white transition duration-200 hover:bg-white/[0.12] active:scale-[0.98] disabled:opacity-60"
+                      >
+                        <GoogleG />
+                        Continue with Google
+                      </button>
+                      {!emailOpen ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEmailOpen(true);
+                            setSupaError(null);
+                          }}
+                          className="self-center text-[13px] font-medium text-white/60 underline-offset-4 transition hover:text-white hover:underline"
+                        >
+                          Sign in with email instead
+                        </button>
+                      ) : (
+                        <form onSubmit={(e) => void submitSupaEmail(e)} className="flex flex-col gap-3">
+                          <input
+                            type="email"
+                            value={supaEmail}
+                            onChange={(e) => setSupaEmail(e.target.value)}
+                            placeholder="Email address"
+                            autoComplete="email"
+                            aria-label="Email address"
+                            className={inputCls}
+                          />
+                          <PasswordInput
+                            label="Password"
+                            value={supaPassword}
+                            onChange={setSupaPassword}
+                            placeholder="Your password"
+                            autoComplete="current-password"
+                          />
+                          {supaError ? (
+                            <p role="alert" className={errorCls}>
+                              {supaError}
+                            </p>
+                          ) : null}
+                          <button type="submit" disabled={busy} className={submitBtnCls}>
+                            {busy ? "Please wait…" : "Sign in with Email"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void submitSupaSignUp()}
+                            className="self-center text-[13px] font-medium text-white/60 underline-offset-4 transition hover:text-white hover:underline disabled:opacity-60"
+                          >
+                            New here? Create an email account
+                          </button>
+                        </form>
+                      )}
+                      {emailOpen && supaError && !supaPassword ? (
+                        <p role="alert" className={errorCls}>
+                          {supaError}
+                        </p>
+                      ) : null}
+                    </>
+                  ) : null}
                 </>
               )}
 
