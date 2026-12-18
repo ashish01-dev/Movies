@@ -4,11 +4,14 @@ import crypto from "node:crypto";
 import path from "node:path";
 
 const DEV_SECRET = "nocturne-development-media-secret";
-const secret = process.env.MEDIA_SECRET || DEV_SECRET;
+const envSecret = process.env.MEDIA_SECRET || null;
+// Fail closed in production: without a real secret, signatures can never
+// verify (see verifyMediaSignature), so self-hosted media stays locked.
+const secret: string | null = envSecret || (process.env.NODE_ENV === "production" ? null : DEV_SECRET);
 
-if (process.env.NODE_ENV === "production" && !process.env.MEDIA_SECRET) {
+if (process.env.NODE_ENV === "production" && !envSecret) {
   console.warn(
-    "[nocturne] MEDIA_SECRET is not set. Falling back to the development secret — set a long random value before deploying.",
+    "[amovies] MEDIA_SECRET is not set — signed media URLs are disabled. Set a long random value via `wrangler secret put MEDIA_SECRET`.",
   );
 }
 
@@ -23,11 +26,16 @@ function normalizeRelative(input: string) {
 
 function sign(relativePath: string, exp: number) {
   const normalized = normalizeRelative(relativePath);
+  const encoded = normalized.split("/").map(encodeURIComponent).join("/");
+  if (!secret) {
+    // No signing key configured (production misconfiguration): emit an
+    // unsigned URL that the media route will reject — never a forgeable link.
+    return { url: `/api/media/${encoded}?exp=${exp}&sig=`, exp, sig: "" };
+  }
   const sig = crypto
     .createHmac("sha256", secret)
     .update(`${normalized}:${exp}`)
     .digest("base64url");
-  const encoded = normalized.split("/").map(encodeURIComponent).join("/");
   return { url: `/api/media/${encoded}?exp=${exp}&sig=${sig}`, exp, sig };
 }
 
@@ -40,6 +48,7 @@ export function signMediaPathWithExpiry(relativePath: string, exp: number) {
 }
 
 export function verifyMediaSignature(relativePath: string, exp: number, signature: string) {
+  if (!secret) return false;
   if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
 
   const expected = crypto

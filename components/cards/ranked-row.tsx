@@ -68,11 +68,11 @@ export function RankedRow({ films, title }: { films: Film[]; eyebrow?: string; t
           className="no-scrollbar flex items-start gap-2 overflow-x-auto overflow-y-hidden px-5 pb-2 pt-1 sm:px-8 lg:px-12"
         >
           {ranked.map((film, index) => (
-            <div key={film.slug} className="relative w-[124px] shrink-0 sm:w-[132px]">
+            <div key={film.slug} className="relative w-[132px] shrink-0 sm:w-[164px] lg:w-[184px]">
               <span
                 aria-hidden
                 className={cn(
-                  "rank-number absolute -bottom-1.5 -left-3 z-0 text-[76px] font-black leading-[0.8] tracking-tighter sm:text-[88px]",
+                  "rank-number pointer-events-none absolute left-2 top-2 z-20 text-[54px] font-black leading-none tracking-tighter drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)] sm:text-[64px]",
                   index < 3 && "rank-number-brass",
                 )}
               >

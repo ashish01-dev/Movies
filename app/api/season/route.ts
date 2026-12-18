@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimitResponse } from "@/lib/server/rate-limit";
 import { getSeasonEpisodes, hasTmdbCredentials, parseTmdbSlug } from "@/lib/server/tmdb";
 
 export const runtime = "nodejs";
@@ -9,6 +10,8 @@ export const runtime = "nodejs";
  * Responses are edge-cached for a day — season data changes rarely.
  */
 export async function GET(request: Request) {
+  const limited = rateLimitResponse(request, "season", 120);
+  if (limited) return limited;
   const { searchParams } = new URL(request.url);
   const slug = searchParams.get("slug") ?? "";
   const season = Number(searchParams.get("season") ?? "1");

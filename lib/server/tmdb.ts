@@ -25,6 +25,9 @@ async function tmdbFetch(path: string, revalidate = 86400): Promise<unknown> {
   const init: RequestInit = {
     headers: token ? { Authorization: `Bearer ${token}`, accept: "application/json" } : { accept: "application/json" },
     next: { revalidate },
+    // Hard ceiling per attempt so a hung TMDB edge connection can never
+    // stall a page/API response indefinitely (retried once below).
+    signal: AbortSignal.timeout(9000),
   };
   // One retry on transient failures (5xx / connection reset) — keeps the
   // search and title APIs from surfacing an occasional flaky response.

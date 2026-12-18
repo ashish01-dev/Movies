@@ -87,10 +87,10 @@ export function VidriftFrame({
       download: "1",
       caps: "0",
       font: "Manrope",
-      // Best server first (per vidrift docs the player still fails over to
-      // its other sources automatically when the preferred one is down).
-      provider: "vela",
     });
+    // "Prefer fastest server" setting: try Vela first (the player still
+    // fails over to its other sources automatically when it's down).
+    if (settings.prioritizeServer) params.set("provider", "vela");
     if (film.backdrop) params.set("poster", film.backdrop);
     params.set("brandLogo", `${window.location.origin}/icon.svg`);
     params.set("watermark", "1");
@@ -147,7 +147,9 @@ export function VidriftFrame({
       win.postMessage({ type: "vidrift:quality-preference", label }, EMBED_ORIGIN);
     }
     // Prefer the fastest server from the first frame (failover stays automatic).
-    win.postMessage({ type: "vidrift:set", server: "vela" }, EMBED_ORIGIN);
+    if (loadSettings().prioritizeServer) {
+      win.postMessage({ type: "vidrift:set", server: "vela" }, EMBED_ORIGIN);
+    }
   };
 
   if (!parsed) return null;

@@ -90,17 +90,20 @@ function SelectPill({
   onChange,
   options,
   label,
+  disabled = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   options: Array<{ value: string; label: string }>;
   label: string;
+  disabled?: boolean;
 }) {
   return (
-    <label className="relative block">
+    <label className={cn("relative block", disabled && "pointer-events-none opacity-40")}>
       <span className="sr-only">{label}</span>
       <select
         value={value}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         className="h-10 appearance-none rounded-xl border border-white/10 bg-white/[0.05] pl-3.5 pr-9 text-[14px] font-medium text-white outline-none transition hover:border-white/25 focus:border-white/40 [&>option]:bg-neutral-900"
       >
@@ -262,8 +265,8 @@ export function SettingsClient() {
             <Row label="Skip Intro Automatically" desc="Automatically skip intro sequences when detected">
               <SwitchBtn label="Skip intro automatically" checked={settings.skipIntro} onChange={(v) => updateSettings({ skipIntro: v })} />
             </Row>
-            <Row label="Prioritize Last Server" desc="Use the server that worked for the previous episode to ensure continuity">
-              <SwitchBtn label="Prioritize last server" checked={settings.prioritizeServer} onChange={(v) => updateSettings({ prioritizeServer: v })} />
+            <Row label="Prefer Fastest Server" desc="Try the fastest server (Vela) first for quicker starts; others are used automatically if it's unavailable">
+              <SwitchBtn label="Prefer fastest server" checked={settings.prioritizeServer} onChange={(v) => updateSettings({ prioritizeServer: v })} />
             </Row>
           </div>
         </section>
@@ -396,6 +399,7 @@ export function SettingsClient() {
               <SelectPill
                 label="Preferred subtitle language"
                 value={settings.subtitleLang}
+                disabled={!settings.subtitlesEnabled}
                 onChange={(v) => updateSettings({ subtitleLang: v })}
                 options={["English", "Hindi", "Spanish", "French", "German", "Japanese", "Korean", "Portuguese"].map((v) => ({
                   value: v,
@@ -420,9 +424,12 @@ export function SettingsClient() {
                 type="url"
                 defaultValue={settings.serverUrl}
                 onChange={(e) => setServerUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                }}
                 onBlur={() => {
                   if (serverUrl !== null) {
-                    updateSettings({ serverUrl });
+                    updateSettings({ serverUrl: serverUrl.trim().replace(/\/+$/, "") });
                     toast.success("Server URL saved");
                   }
                 }}
@@ -438,6 +445,9 @@ export function SettingsClient() {
                 type="password"
                 defaultValue={settings.tmdbKey}
                 onChange={(e) => setTmdbKey(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                }}
                 onBlur={() => {
                   if (tmdbKey !== null) {
                     updateSettings({ tmdbKey });
@@ -458,6 +468,9 @@ export function SettingsClient() {
                 type="password"
                 defaultValue={settings.geminiKey}
                 onChange={(e) => setGeminiKey(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                }}
                 onBlur={() => {
                   if (geminiKey !== null) {
                     updateSettings({ geminiKey });

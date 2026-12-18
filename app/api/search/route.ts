@@ -5,6 +5,7 @@ import { GENRES } from "@/lib/genres";
 import { geminiIntent } from "@/lib/server/gemini";
 import { discoverByGenres, hasTmdbCredentials, searchTmdbPeople, searchTmdbTitles } from "@/lib/server/tmdb";
 import type { Film } from "@/lib/types";
+import { rateLimitResponse } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -22,6 +23,8 @@ export async function GET(request: Request) {
   if (q.length < 2) {
     return NextResponse.json({ results: [], page: 1, totalPages: 0 }, { status: 200 });
   }
+  const limited = rateLimitResponse(request, "search", 90);
+  if (limited) return limited;
   if (!hasTmdbCredentials()) {
     return NextResponse.json({ error: "Search is not configured" }, { status: 503 });
   }
@@ -79,14 +82,14 @@ export async function GET(request: Request) {
         .map((f) => ({ ...f, synopsis: "", longSynopsis: undefined, reviews: undefined, castDetails: undefined }));
       return NextResponse.json(
         { results, page: 1, totalPages: 1, totalResults: results.length },
-        { headers: { "Cache-Control": "public, max-age=3600" } },
+        { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=1800" } },
       );
     }
     if (type === "people") {
       const data = await searchTmdbPeople(q, page);
       return NextResponse.json(
         { people: data.people, page: data.page, totalPages: data.totalPages },
-        { headers: { "Cache-Control": "public, max-age=3600" } },
+        { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=1800" } },
       );
     }
     const data = await searchTmdbTitles(q, page);
@@ -94,7 +97,7 @@ export async function GET(request: Request) {
     const results = data.films.map((f) => ({ ...f, synopsis: "", longSynopsis: undefined, reviews: undefined, castDetails: undefined }));
     return NextResponse.json(
       { results, page: data.page, totalPages: data.totalPages, totalResults: data.totalResults },
-      { headers: { "Cache-Control": "public, max-age=3600" } },
+      { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=1800" } },
     );
   } catch {
     return NextResponse.json({ error: "Search failed" }, { status: 502 });

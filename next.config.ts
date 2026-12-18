@@ -4,7 +4,44 @@ import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 // Enables Cloudflare bindings in `next dev` (no-op in production builds).
 initOpenNextCloudflareForDev();
 
+const isProd = process.env.NODE_ENV === "production";
+
+const securityHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value: [
+      "default-src 'self'",
+      // Next injects inline bootstrap scripts; dev additionally needs eval (HMR).
+      `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https://image.tmdb.org",
+      "media-src 'self' blob: data: https://archive.org https://*.archive.org",
+      "frame-src https://embed.vidrift.net",
+      "connect-src 'self' https://api.themoviedb.org https://image.tmdb.org",
+      "font-src 'self' data:",
+      "worker-src 'self' blob:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'self'",
+      ...(isProd ? ["upgrade-insecure-requests"] : []),
+    ].join("; "),
+  },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+  },
+  ...(isProd
+    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
+    : []),
+];
+
 const nextConfig: NextConfig = {
+  // Don't advertise the framework/version fingerprint.
+  poweredByHeader: false,
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
@@ -19,6 +56,14 @@ const nextConfig: NextConfig = {
         pathname: "/t/p/**",
       },
     ],
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: securityHeaders,
+      },
+    ];
   },
 };
 

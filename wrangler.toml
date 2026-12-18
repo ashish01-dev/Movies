@@ -18,5 +18,11 @@ command = "npx opennextjs-cloudflare build"
 directory = ".open-next/assets"
 binding = "ASSETS"
 
+# Cloudflare Images binding for next/image optimization on Workers
+# (without it, /_next/image requests fall back to CPU resizing and can 500
+# on large originals).
+[images]
+binding = "IMAGES"
+
 [observability.logs]
 enabled = true

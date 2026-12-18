@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimitResponse } from "@/lib/server/rate-limit";
 import { discoverByGenre, hasTmdbCredentials, type GenreSort } from "@/lib/server/tmdb";
 
 export const runtime = "nodejs";
@@ -9,6 +10,8 @@ export const runtime = "nodejs";
  * The client Genre page uses this for filter changes + Load more.
  */
 export async function GET(request: Request) {
+  const limited = rateLimitResponse(request, "discover", 120);
+  if (limited) return limited;
   const { searchParams } = new URL(request.url);
   const genreId = Number(searchParams.get("genreId"));
   const type = searchParams.get("type") === "series" ? "series" : "movie";
@@ -36,7 +39,7 @@ export async function GET(request: Request) {
     }));
     return NextResponse.json(
       { results, page: data.page, totalPages: data.totalPages, totalResults: data.totalResults },
-      { headers: { "Cache-Control": "public, max-age=3600" } },
+      { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } },
     );
   } catch {
     return NextResponse.json({ error: "Discover failed" }, { status: 502 });
