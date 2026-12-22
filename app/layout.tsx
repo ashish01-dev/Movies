@@ -24,15 +24,6 @@ const jakarta = localFont({
   weight: "200 800",
 });
 
-// Inter — dedicated UI chrome face (navbar, tabs, buttons, inputs):
-// tighter letterforms and better small-size legibility than the body face.
-const inter = localFont({
-  src: "./fonts/inter-variable.woff2",
-  variable: "--font-inter",
-  display: "swap",
-  weight: "100 900",
-});
-
 // Manrope — the UI face 7movies uses for its navbar/tabs; applied to all
 // chrome (navbar, tabs, buttons, inputs, settings) for a matching look.
 const manrope = localFont({
@@ -101,7 +92,7 @@ export default async function RootLayout({
   preconnect("https://embed.vidrift.net");
   const [searchIndex, catalog] = await Promise.all([buildSearchIndex(), getFilms()]);
   return (
-    <html lang="en" data-scroll-behavior="smooth" data-theme="dark" className={`${satoshi.variable} ${jakarta.variable} ${inter.variable} ${manrope.variable} dark`}>
+    <html lang="en" data-scroll-behavior="smooth" data-theme="dark" className={`${satoshi.variable} ${jakarta.variable} ${manrope.variable} dark`}>
       <body className="min-h-screen bg-void font-sans text-bone antialiased">
         <Providers films={searchIndex} catalog={catalog}>
           <SiteHeader />

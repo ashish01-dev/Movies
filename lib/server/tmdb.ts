@@ -374,8 +374,8 @@ export function parseTmdbSlug(slug: string): { kind: Kind; id: number } | null {
 export async function getLatestTmdbHero(limit = 6): Promise<Film[]> {
   if (!hasTmdbCredentials()) return [];
   const [movies, series] = await Promise.all([
-    tmdbFetch("/movie/now_playing?language=en-US&page=1", 3600).catch(() => null),
-    tmdbFetch("/tv/on_the_air?language=en-US&page=1", 3600).catch(() => null),
+    tmdbFetch("/movie/now_playing?language=en-US&page=1", 900).catch(() => null),
+    tmdbFetch("/tv/on_the_air?language=en-US&page=1", 900).catch(() => null),
   ]);
   const dateOf = (item: TmdbListItem) => item.release_date ?? item.first_air_date ?? "";
   const entries: Array<{ film: Film; kind: Kind; id: number; date: string }> = [];
@@ -402,8 +402,8 @@ export async function getLatestTmdbHero(limit = 6): Promise<Film[]> {
 export async function getNewReleases(limit = 14): Promise<Film[]> {
   if (!hasTmdbCredentials()) return [];
   const [movies, series] = await Promise.all([
-    tmdbFetch("/movie/now_playing?language=en-US&page=1", 3600).catch(() => null),
-    tmdbFetch("/tv/on_the_air?language=en-US&page=1", 3600).catch(() => null),
+    tmdbFetch("/movie/now_playing?language=en-US&page=1", 900).catch(() => null),
+    tmdbFetch("/tv/on_the_air?language=en-US&page=1", 900).catch(() => null),
   ]);
   const dateOf = (item: TmdbListItem) => item.release_date ?? item.first_air_date ?? "";
   const entries: Array<{ film: Film; date: string }> = [];

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, ChevronLeft, ChevronRight, Info, Play, Plus, Rocket, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useMyList } from "@/components/auth/my-list-provider";
+import { AmbientBackdrop } from "@/components/layout/ambient-backdrop";
 import { usePlayer } from "@/components/player/player-overlay";
 import { RatingChips } from "@/components/media/rating-chip";
 import { toast } from "@/lib/toast";
@@ -31,7 +32,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
   const [noticeOff, setNoticeOff] = useState(false);
   const { has, toggle, hydrated } = useMyList();
   const { openPlayer } = usePlayer();
-  const film = films[index];
+  const film = films[index] ?? films[0];
 
   useEffect(() => {
     if (paused || films.length <= 1) return;
@@ -39,6 +40,10 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
     const timer = window.setTimeout(() => setIndex((c) => (c + 1) % films.length), AUTO_ADVANCE_MS);
     return () => window.clearTimeout(timer);
   }, [index, paused, films.length]);
+
+  useEffect(() => {
+    if (index >= films.length && films.length > 0) setIndex(0);
+  }, [films.length, index]);
 
   // Brand-title guarantee: if the current slide arrived without logo
   // artwork, fetch it on demand so the hero never settles for plain text
@@ -73,41 +78,45 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
   };
 
   return (
-    <section
-      className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
-      }}
-    >
-      <div className="absolute inset-0 bg-black">
-        <Image
-          key={film.slug}
-          src={heroBackdrop(film)}
-          alt=""
-          fill
-          priority={index === 0}
-          quality={88}
-          sizes="100vw"
-          className="hero-in object-cover object-[50%_18%]"
-        />
-        {/* Pre-mounted next slide (transparent) so advances never flash a black frame */}
-        {films.length > 1 ? (
-          <Image
-            key={`next-${films[(index + 1) % films.length].slug}`}
-            src={heroBackdrop(films[(index + 1) % films.length])}
-            alt=""
-            fill
-            quality={75}
-            sizes="100vw"
-            aria-hidden
-            className="pointer-events-none absolute inset-0 object-cover object-[50%_18%] opacity-0!"
-          />
-        ) : null}
-        <div className="hero-wash pointer-events-none absolute inset-0" />
-      </div>
+    <>
+      <AmbientBackdrop src={heroBackdrop(film)} />
+      <section
+        className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocusCapture={() => setPaused(true)}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
+        }}
+      >
+        <div className="absolute inset-0">
+          <div className="hero-media-mask absolute inset-0">
+            <Image
+              key={film.slug}
+              src={heroBackdrop(film)}
+              alt=""
+              fill
+              priority={index === 0}
+              quality={88}
+              sizes="100vw"
+              className="hero-in object-cover object-[50%_18%]"
+            />
+            {/* Pre-mounted next slide (transparent) so advances never flash a black frame */}
+            {films.length > 1 ? (
+              <Image
+                key={`next-${films[(index + 1) % films.length].slug}`}
+                src={heroBackdrop(films[(index + 1) % films.length])}
+                alt=""
+                fill
+                quality={75}
+                sizes="100vw"
+                aria-hidden
+                className="pointer-events-none absolute inset-0 object-cover object-[50%_18%] opacity-0!"
+              />
+            ) : null}
+          </div>
+          <div className="hero-wash pointer-events-none absolute inset-0" />
+        </div>
 
       {!noticeOff ? (
         <div className="absolute bottom-6 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-3 rounded-[10px] border border-white/[0.14] bg-black/60 py-2.5 pl-5 pr-3 text-[13px] text-white/85 backdrop-blur-xl xl:flex">
@@ -250,7 +259,43 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
             </button>
           </div>
         </div>
+
+        {films.length > 1 ? (
+          <div className="absolute bottom-28 right-12 z-20 hidden flex-col items-end gap-2.5 xl:flex">
+            <span className="mb-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/55">
+              Featured
+            </span>
+            {films.slice(0, 5).map((item, itemIndex) => {
+              const active = itemIndex === index;
+              return (
+                <button
+                  key={item.slug}
+                  type="button"
+                  onClick={() => select(itemIndex)}
+                  aria-label={`Show ${item.title}`}
+                  aria-current={active ? "true" : undefined}
+                  className={cn(
+                    "relative h-[68px] w-[46px] overflow-hidden rounded-lg border shadow-[0_10px_28px_rgba(0,0,0,0.55)] transition-all duration-300",
+                    active
+                      ? "scale-105 border-white/90 opacity-100"
+                      : "border-white/15 opacity-55 hover:scale-105 hover:opacity-100",
+                  )}
+                >
+                  <Image
+                    src={item.poster}
+                    alt=""
+                    fill
+                    sizes="46px"
+                    quality={60}
+                    className="object-cover"
+                  />
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
     </section>
+    </>
   );
 }

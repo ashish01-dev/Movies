@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Check, Plus, Star } from "lucide-react";
+import { Check, Play, Plus, Star } from "lucide-react";
 import { useMyList } from "@/components/auth/my-list-provider";
 import { useMediaModal } from "@/components/media/media-modal";
 import { toast } from "@/lib/toast";
@@ -70,9 +70,19 @@ export function FilmCard({
             priority={priority}
             loading={priority ? undefined : "lazy"}
             quality={75}
-            sizes="(max-width: 640px) 132px, (max-width: 1024px) 164px, (max-width: 1536px) 190px, 240px"
+            sizes="(max-width: 640px) 160px, (max-width: 1024px) 200px, (max-width: 1536px) 220px, 260px"
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 scale-90 place-items-center rounded-full bg-white/95 text-black opacity-0 shadow-[0_10px_30px_rgba(0,0,0,0.55)] transition duration-300 group-hover:scale-100 group-hover:opacity-100"
+          >
+            <Play size={17} className="ml-0.5 fill-current" />
+          </span>
           {film.badge ? (
             <span className="absolute left-2 top-2 rounded-[10px] bg-[#e50914] px-2 py-0.5 text-[10px] font-bold text-white shadow">
               {film.badge}

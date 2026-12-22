@@ -47,6 +47,9 @@ let cacheData: Film[] | null = null;
 let cacheAt = 0;
 let cachePromise: Promise<Film[]> | null = null;
 const CACHE_TTL_MS = 60 * 60 * 1000;
+// Hero + Newly released rows refresh more often than the main catalog so
+// the homepage tracks TMDB's now-playing / on-the-air lists.
+const RELEASE_TTL_MS = 15 * 60 * 1000;
 
 /** Returns null when TMDB is unavailable (callers fall back, uncached). */
 async function loadCatalog(): Promise<Film[] | null> {
@@ -123,7 +126,7 @@ async function loadHero(): Promise<Film[] | null> {
  */
 export function getHeroFilms(): Promise<Film[]> {
   const now = Date.now();
-  if (heroData && now - heroAt <= CACHE_TTL_MS) return Promise.resolve(heroData);
+  if (heroData && now - heroAt <= RELEASE_TTL_MS) return Promise.resolve(heroData);
   if (heroData) {
     if (!heroPromise) {
       heroPromise = loadHero()
@@ -165,7 +168,7 @@ let newPromise: Promise<Film[]> | null = null;
 /** Homepage "Newly released" row — stale-while-revalidate like the hero. */
 export function getNewReleases(): Promise<Film[]> {
   const now = Date.now();
-  if (newData && now - newAt <= CACHE_TTL_MS) return Promise.resolve(newData);
+  if (newData && now - newAt <= RELEASE_TTL_MS) return Promise.resolve(newData);
   if (!newPromise) {
     newPromise = fetchNewReleases(14)
       .then((fresh) => {

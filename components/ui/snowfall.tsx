@@ -34,16 +34,19 @@ export function Snowfall() {
 
     let raf = 0;
     let running = true;
+    let last = 0;
     let flakes: Flake[] = [];
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.floor(window.innerWidth * dpr);
       canvas.height = Math.floor(window.innerHeight * dpr);
       canvas.style.width = `${window.innerWidth}px`;
       canvas.style.height = `${window.innerHeight}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(90, Math.max(28, Math.floor(window.innerWidth / 18)));
+      // Fewer flakes, half the frame rate — same calm drift at a fraction
+      // of the paint cost on low-end devices.
+      const count = Math.min(58, Math.max(22, Math.floor(window.innerWidth / 26)));
       flakes = Array.from({ length: count }, () => ({
         x: Math.random() * window.innerWidth,
         y: Math.random() * window.innerHeight,
@@ -57,6 +60,8 @@ export function Snowfall() {
     const tick = (now: number) => {
       if (!running) return;
       raf = requestAnimationFrame(tick);
+      if (now - last < 33) return;
+      last = now;
       const w = window.innerWidth;
       const h = window.innerHeight;
       ctx.clearRect(0, 0, w, h);

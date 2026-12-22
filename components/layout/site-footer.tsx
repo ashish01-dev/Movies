@@ -28,7 +28,7 @@ export function SiteFooter() {
   if (pathname.startsWith("/watch")) return null;
 
   return (
-    <footer className="border-t border-white/[0.06] bg-black">
+    <footer className="relative z-10 border-t border-white/[0.06] bg-black">
       <div className="shell pb-10 pt-14">
         <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
           <div>

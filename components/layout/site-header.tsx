@@ -111,7 +111,15 @@ export function SiteHeader() {
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-50">
-        {/* Transparent at all times: only the floating pills themselves are visible. */}
+        {/* Soft top scrim fades in on scroll so the floating pills stay legible
+            over bright ambient artwork. */}
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/70 via-black/25 to-transparent transition-opacity duration-500",
+            scrolled ? "opacity-100" : "opacity-0",
+          )}
+        />
         <div className="relative mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-5 sm:h-[72px] sm:px-8 lg:px-12">
           <div
             className={cn(

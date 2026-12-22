@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, History, Loader2, Search, Sparkles, TrendingUp, User, X } from "lucide-react";
+import { ArrowLeft, History, Loader2, Search, SearchX, Sparkles, TrendingUp, User, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FilmCard } from "@/components/cards/film-card";
+import { AmbientBackdrop } from "@/components/layout/ambient-backdrop";
 import { useMediaModal } from "@/components/media/media-modal";
 import { PersonAvatar } from "@/components/media/person-avatar";
-import { getRatings } from "@/lib/ratings";
+import { backdropOf, getRatings } from "@/lib/ratings";
 import { loadSettings } from "@/lib/settings";
 import { sweepTo, warmSweep } from "@/lib/sweep-nav";
 import { cn } from "@/lib/format";
@@ -43,6 +44,13 @@ const AI_PROMPTS = [
   "Heists and mind-benders",
   "Something sad and beautiful",
 ];
+
+/** Shared responsive poster grid for every mode (2 → 3 → 4 → 5 → 6 columns). */
+const GRID_CLASS =
+  "grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6";
+
+const CHIP_CLASS =
+  "inline-flex h-8 items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.055] px-3.5 text-[12.5px] font-medium text-white/80 backdrop-blur transition duration-200 hover:border-white/30 hover:bg-white/[0.1] hover:text-white";
 
 function aiResults(films: Film[], q: string): Film[] {
   const text = q.toLowerCase();
@@ -79,14 +87,14 @@ function aiResults(films: Film[], q: string): Film[] {
   return scored.slice(0, 18).map((x) => x.f);
 }
 
-function SkeletonCards({ count = 12 }: { count?: number }) {
+function SkeletonCards({ count = 18 }: { count?: number }) {
   return (
-    <div className="mt-5 grid grid-cols-2 gap-x-2.5 gap-y-7 sm:gap-x-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" aria-hidden>
+    <div className={cn("mt-6", GRID_CLASS)} aria-hidden>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i}>
-          <div className="aspect-[2/3] animate-pulse rounded-md bg-white/[0.045] sm:rounded-lg" />
-          <div className="mt-2.5 h-3.5 w-3/4 animate-pulse rounded bg-white/[0.05]" />
-          <div className="mt-1.5 h-3 w-1/2 animate-pulse rounded bg-white/[0.04]" />
+          <div className="skeleton aspect-[2/3] rounded-lg" />
+          <div className="skeleton mt-2.5 h-3.5 w-3/4 rounded" />
+          <div className="skeleton mt-1.5 h-3 w-1/2 rounded" />
         </div>
       ))}
     </div>
@@ -130,6 +138,21 @@ export function SearchClient({ films }: { films: Film[] }) {
     } catch {
       // ignore
     }
+  }, []);
+
+  // "/" focuses the search field from anywhere on the page (ignored while typing).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      if (event.key === "/" && !typing) {
+        event.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const recordRecent = (term: string) => {
@@ -327,7 +350,27 @@ export function SearchClient({ films }: { films: Film[] }) {
         : remoteFilms
     : trending;
 
+  const activeValue = mode === "ai" ? aiQuery : query;
+  const hasValue = activeValue.trim().length > 0;
+  const busy = mode === "ai" ? aiLoading : loading;
+
+  const setActiveValue = (value: string) => {
+    if (mode === "ai") setAiQuery(value);
+    else setQuery(value);
+  };
+
+  const clearActive = () => {
+    setActiveValue("");
+    inputRef.current?.focus();
+  };
+
   const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (activeValue) clearActive();
+      else inputRef.current?.blur();
+      return;
+    }
     if (mode !== "titles") return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -350,81 +393,149 @@ export function SearchClient({ films }: { films: Film[] }) {
     { value: "ai", label: "AI Search", icon: <Sparkles size={14} /> },
   ];
 
+  const ambientSrc = trending[0] ? backdropOf(trending[0]) : undefined;
+  const showInitialSkeleton = useRemote && loading && remoteFilms.length === 0 && localMatches.length === 0;
+
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-5">
-      <h1
-        className={cn(
-          "pt-4 text-center font-extrabold tracking-tight text-white transition-all duration-500 ease-out",
-          (mode === "ai" ? aiQuery.trim() : trimmedQuery)
-            ? "text-[24px] opacity-60 sm:text-[28px]"
-            : "text-[32px] opacity-100 sm:text-[42px]",
-        )}
-      >
-        {question}
-      </h1>
+    <div className="relative z-10 mx-auto w-full max-w-[1600px] px-5 pb-6 sm:px-8 lg:px-12">
+      <AmbientBackdrop src={ambientSrc} dim />
 
-      <div className="mt-6 flex justify-center gap-2">
-        {tabs.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            onMouseEnter={(e) => {
-              if (t.value === "ai") warmSweep(e.currentTarget);
-            }}
-            onClick={(e) => {
-              setPerson(null);
-              if (t.value === "ai" && mode !== "ai") {
-                // Whole-page Liquid Glass sweep into AI mode, like the
-                // For You launcher — the wave carries the mode change.
-                void sweepTo(e.currentTarget, () => router.replace("/search?mode=ai"));
-              } else {
-                setMode(t.value);
-              }
-            }}
-            aria-pressed={mode === t.value}
-            className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-4 text-[13.5px] font-medium transition duration-200",
-              mode === t.value
-                ? "border-white/25 bg-white/[0.12] text-white"
-                : "border-white/10 bg-white/[0.03] text-neutral-400 hover:border-white/25 hover:text-white",
-            )}
-          >
-            {t.icon}
-            {t.label}
-          </button>
-        ))}
+      <div className="relative z-10">
+      {/* Large centered intro */}
+      <header className="mx-auto max-w-3xl text-center">
+        <span className="inline-flex h-8 items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.055] px-3.5 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-white/65 backdrop-blur-xl">
+          <Search size={12} /> Search Amovies
+        </span>
+        <h1
+          className={cn(
+            "mt-4 font-medium tracking-[-0.025em] text-white transition-all duration-500 ease-out [text-shadow:0_4px_30px_rgba(0,0,0,0.55)]",
+            hasValue ? "text-[26px] opacity-85 sm:text-[34px]" : "text-[clamp(2.1rem,5vw,3.7rem)] leading-[1.02] opacity-100",
+          )}
+        >
+          {question}
+        </h1>
+        <p className="mx-auto mt-3 max-w-xl text-[14px] leading-relaxed text-white/55 sm:text-[15px]">
+          Search movies and series, browse cast and crew, or describe a mood and let Ariia pick tonight&rsquo;s watch.
+        </p>
+      </header>
+
+      {/* Mode switch */}
+      <div className="mt-6 flex justify-center">
+        <div
+          role="tablist"
+          aria-label="Search mode"
+          className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/30 p-1 shadow-[0_10px_36px_rgba(0,0,0,0.4)] backdrop-blur-xl backdrop-saturate-150"
+        >
+          {tabs.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={mode === t.value}
+              onMouseEnter={(e) => {
+                if (t.value === "ai") warmSweep(e.currentTarget);
+              }}
+              onClick={(e) => {
+                setPerson(null);
+                if (t.value === "ai" && mode !== "ai") {
+                  // Whole-page Liquid Glass sweep into AI mode, like the
+                  // For You launcher — the wave carries the mode change.
+                  void sweepTo(e.currentTarget, () => router.replace("/search?mode=ai"));
+                } else {
+                  setMode(t.value);
+                  if (t.value !== "ai" && params.get("mode") === "ai") router.replace("/search");
+                }
+              }}
+              className={cn(
+                "inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition duration-200 active:scale-[0.97] sm:px-5",
+                mode === t.value
+                  ? "bg-white text-neutral-900 shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
+                  : "text-white/70 hover:bg-white/10 hover:text-white",
+              )}
+            >
+              {t.icon}
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="relative mx-auto mt-5 max-w-2xl">
-        <Search size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" />
-        <input
-          ref={inputRef}
-          value={mode === "ai" ? aiQuery : query}
-          onKeyDown={onInputKeyDown}
-          onChange={(e) => (mode === "ai" ? setAiQuery(e.target.value) : setQuery(e.target.value))}
-          placeholder={mode === "people" ? "Search people…" : mode === "ai" ? "Describe the mood… e.g. 'dark crime dramas'" : "Search for movies & TV shows…"}
-          aria-label={mode === "ai" ? "Describe what you feel like watching" : "Search"}
-          className="h-14 w-full rounded-2xl border border-white/10 bg-white/[0.045] pl-12 pr-12 text-[15px] text-white placeholder:text-neutral-500 outline-none transition focus:border-white/35"
+      {/* Pill search bar */}
+      <div className="relative mx-auto mt-5 max-w-[760px]">
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute -inset-x-6 -bottom-5 top-3 rounded-full blur-2xl transition-opacity duration-500",
+            mode === "ai"
+              ? "bg-sky-400/20 opacity-80"
+              : "bg-white/[0.09] opacity-70",
+          )}
         />
-        {loading && mode !== "ai" ? (
-          <Loader2 size={17} className="absolute right-4 top-1/2 -translate-y-1/2 animate-spin text-neutral-400" aria-label="Searching" />
-        ) : null}
+        <div className="relative">
+          <Search
+            size={19}
+            className={cn(
+              "pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 transition-colors",
+              mode === "ai" ? "text-sky-200/80" : "text-white/50",
+            )}
+          />
+          <input
+            ref={inputRef}
+            value={activeValue}
+            onKeyDown={onInputKeyDown}
+            onChange={(e) => setActiveValue(e.target.value)}
+            type="search"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={
+              mode === "people"
+                ? "Search people…"
+                : mode === "ai"
+                  ? "Describe the mood… e.g. 'dark crime dramas'"
+                  : "Search movies, shows, people…"
+            }
+            aria-label={mode === "ai" ? "Describe what you feel like watching" : "Search"}
+            className={cn(
+              "h-[54px] w-full rounded-full border border-white/25 bg-white/[0.09] pl-[52px] pr-24 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_50px_-14px_rgba(0,0,0,0.75)] outline-none backdrop-blur-xl transition duration-200 placeholder:text-white/40 hover:border-white/35 focus:bg-white/[0.12] sm:h-[58px] sm:text-[16px]",
+              mode === "ai"
+                ? "focus:border-sky-300/60 focus:shadow-[0_0_0_1px_rgba(125,211,252,0.3),0_24px_70px_-20px_rgba(56,189,248,0.45)]"
+                : "focus:border-white/55 focus:shadow-[0_0_0_1px_rgba(255,255,255,0.22),0_24px_60px_-16px_rgba(0,0,0,0.8)]",
+              "[&::-webkit-search-cancel-button]:hidden",
+            )}
+          />
+          {busy ? (
+            <Loader2
+              size={17}
+              className="absolute right-5 top-1/2 -translate-y-1/2 animate-spin text-white/55"
+              aria-label="Searching"
+            />
+          ) : hasValue ? (
+            <button
+              type="button"
+              onClick={clearActive}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-white/55 transition hover:bg-white/10 hover:text-white"
+            >
+              <X size={16} />
+            </button>
+          ) : (
+            <kbd className="pointer-events-none absolute right-5 top-1/2 hidden h-6 -translate-y-1/2 items-center rounded-md border border-white/[0.12] bg-black/20 px-2 font-mono text-[10px] font-normal text-white/35 sm:inline-flex">
+              /
+            </kbd>
+          )}
+        </div>
       </div>
 
-      {mode === "titles" && !query.trim() ? (
-        <div className="mx-auto mt-4 flex max-w-2xl flex-wrap items-center justify-center gap-2">
+      {/* Recents + trending chips */}
+      {mode === "titles" && !trimmedQuery ? (
+        <div className="mx-auto mt-5 flex max-w-4xl flex-col items-center gap-2.5">
           {recents.length > 0 ? (
-            <>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className="mr-0.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
                 <History size={12} /> Recent
               </span>
               {recents.map((term) => (
-                <button
-                  key={term}
-                  type="button"
-                  onClick={() => setQuery(term)}
-                  className="rounded-[10px] border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12.5px] text-neutral-300 transition hover:border-white/30 hover:text-white"
-                >
+                <button key={term} type="button" onClick={() => setQuery(term)} className={CHIP_CLASS}>
                   {term}
                 </button>
               ))}
@@ -438,77 +549,132 @@ export function SearchClient({ films }: { films: Film[] }) {
                     // ignore
                   }
                 }}
-                className="inline-flex items-center gap-1 text-[11.5px] text-neutral-500 transition hover:text-white"
+                aria-label="Clear recent searches"
+                title="Clear recent searches"
+                className="grid h-8 w-8 place-items-center rounded-full border border-white/[0.08] text-white/40 transition hover:border-white/25 hover:text-white"
               >
-                <X size={11} /> Clear
+                <X size={12} />
               </button>
-              <span aria-hidden className="mx-1 hidden h-4 w-px bg-white/10 sm:block" />
-            </>
+            </div>
           ) : null}
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
-            <TrendingUp size={12} /> Trending
-          </span>
-          {trending.slice(0, 5).map((film) => (
-            <button
-              key={film.slug}
-              type="button"
-              onClick={() => setQuery(film.title)}
-              className="rounded-[10px] border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12.5px] text-neutral-300 transition hover:border-white/30 hover:text-white"
-            >
-              {film.title}
-            </button>
-          ))}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="mr-0.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
+              <TrendingUp size={12} /> Trending
+            </span>
+            {trending.slice(0, 6).map((film) => (
+              <button key={film.slug} type="button" onClick={() => setQuery(film.title)} className={CHIP_CLASS}>
+                {film.title}
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
 
       {mode === "titles" && (
-        <section className="mt-10" aria-label="Title results">
-          <h2 className="flex items-center gap-2 text-[16px] font-semibold text-white">
-            {useRemote ? null : <TrendingUp size={16} className="text-neutral-400" />}
-            {useRemote
-              ? loading && remoteFilms.length === 0
-                ? localMatches.length > 0
-                  ? `${localMatches.length} in catalog · searching our servers…`
-                  : "Searching our servers…"
-                : remoteFilms.length > 0
-                  ? `${remoteFilms.length} titles found for “${trimmedQuery}”`
-                  : `No titles found for “${trimmedQuery}”`
-              : "Trending this week"}
-          </h2>
+        <section className="mt-9" aria-label="Title results">
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+            <div>
+              <p className="eyebrow">{useRemote ? "Search" : "Browse"}</p>
+              <h2 className="mt-1 flex items-center gap-2 text-[20px] text-white sm:text-[23px]">
+                {useRemote ? null : <TrendingUp size={18} className="text-white/45" />}
+                {useRemote
+                  ? remoteFilms.length > 0
+                    ? `Results for “${trimmedQuery}”`
+                    : loading
+                      ? "Searching…"
+                      : `No results for “${trimmedQuery}”`
+                  : "Trending this week"}
+              </h2>
+            </div>
+            <span className="pb-1 text-[12.5px] text-white/45" aria-live="polite">
+              {useRemote
+                ? remoteFilms.length > 0
+                  ? `${remoteTotal || remoteFilms.length} title${(remoteTotal || remoteFilms.length) === 1 ? "" : "s"} found`
+                  : loading
+                    ? localMatches.length > 0
+                      ? `${localMatches.length} quick match${localMatches.length === 1 ? "" : "es"} in catalog`
+                      : "Checking our servers…"
+                    : null
+                : `${trending.length} top picks right now`}
+            </span>
+          </div>
+
           {searchError ? (
-            <p className="mt-4 text-[13px] text-red-400" role="alert">
+            <p
+              role="alert"
+              className="mt-4 flex flex-wrap items-center gap-1.5 rounded-2xl border border-red-400/20 bg-red-500/[0.08] px-4 py-3 text-[13px] text-red-200"
+            >
               {searchError}{" "}
-              <button type="button" onClick={() => setRetryKey((k) => k + 1)} className="font-semibold text-white underline underline-offset-4 hover:text-white/80">
+              <button
+                type="button"
+                onClick={() => setRetryKey((k) => k + 1)}
+                className="font-semibold text-white underline underline-offset-4 hover:text-white/80"
+              >
                 Retry
               </button>
             </p>
           ) : null}
-          {useRemote && loading && remoteFilms.length === 0 ? (
+
+          {showInitialSkeleton ? (
             <SkeletonCards />
           ) : titleResults.length === 0 && useRemote && !loading ? (
-            <div className="mt-8 flex flex-col items-center gap-3 text-center">
-              <p className="text-[14px] text-neutral-500">
-                No titles in our library match “{trimmedQuery}”. Try fewer words.
+            <div className="mt-6 flex flex-col items-center rounded-3xl border border-white/[0.08] bg-white/[0.025] px-6 py-14 text-center backdrop-blur-sm">
+              <span className="grid h-14 w-14 place-items-center rounded-full border border-white/10 bg-white/[0.05] text-white/55">
+                <SearchX size={23} />
+              </span>
+              <h3 className="mt-5 text-[20px] text-white">No matches for “{trimmedQuery}”</h3>
+              <p className="mt-2 max-w-md text-[13.5px] leading-relaxed text-white/50">
+                Try a shorter title or check the spelling. You can also browse matching people or describe the vibe in
+                AI Search.
               </p>
-              {remoteTotal > 0 ? (
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                {remoteTotal > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setMode("people")}
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-5 text-[13px] font-semibold text-white transition hover:border-white/40 hover:bg-white/[0.1]"
+                  >
+                    <User size={14} /> {remoteTotal} people match
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  onClick={() => setMode("people")}
-                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-white/15 bg-white/[0.04] px-5 text-[13px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08]"
+                  onClick={() => {
+                    setMode("ai");
+                    router.replace("/search?mode=ai");
+                  }}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-sky-300/25 bg-sky-400/[0.1] px-5 text-[13px] font-semibold text-sky-100 transition hover:border-sky-200/45 hover:bg-sky-400/[0.16]"
                 >
-                  <User size={14} /> {remoteTotal} people match — view them
+                  <Sparkles size={14} /> Try AI Search
                 </button>
+              </div>
+              {trending.length > 0 ? (
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/35">Try</span>
+                  {trending.slice(0, 4).map((film) => (
+                    <button key={film.slug} type="button" onClick={() => setQuery(film.title)} className={CHIP_CLASS}>
+                      {film.title}
+                    </button>
+                  ))}
+                </div>
               ) : null}
             </div>
           ) : (
-            <div className={cn("transition-opacity duration-300", loading && remoteFilms.length > 0 && "opacity-50")}>
-              <div key={`${trimmedQuery}-${remotePage}`} className="search-in mt-5 grid grid-cols-2 gap-x-2.5 gap-y-7 sm:gap-x-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            <div className={cn("transition-opacity duration-300", loading && titleResults.length > 0 && "opacity-60")}>
+              <div
+                key={`${trimmedQuery}-${remotePage}`}
+                className={cn("search-in mt-5", GRID_CLASS)}
+              >
                 {titleResults.map((film, idx) => (
                   <FilmCard
                     key={film.slug}
                     film={film}
                     highlight={useRemote ? trimmedQuery : undefined}
-                    className={idx === highlighted && useRemote ? "rounded-xl ring-2 ring-white/70 ring-offset-2 ring-offset-black" : undefined}
+                    className={
+                      idx === highlighted && useRemote
+                        ? "rounded-xl ring-2 ring-white/70 ring-offset-2 ring-offset-black"
+                        : undefined
+                    }
                   />
                 ))}
               </div>
@@ -518,10 +684,10 @@ export function SearchClient({ films }: { films: Film[] }) {
                     type="button"
                     onClick={loadMoreTitles}
                     disabled={loading}
-                    className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-white/15 bg-white/[0.04] px-6 text-[13.5px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08] disabled:opacity-50"
+                    className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-7 text-[13.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur transition hover:border-white/40 hover:bg-white/[0.1] disabled:opacity-50"
                   >
                     {loading ? <Loader2 size={15} className="animate-spin" /> : null}
-                    Load more
+                    Load more titles
                   </button>
                 </div>
               ) : null}
@@ -531,19 +697,20 @@ export function SearchClient({ films }: { films: Film[] }) {
       )}
 
       {mode === "people" && (
-        <section className="mt-10" aria-label="People results">
+        <section className="mt-9" aria-label="People results">
           {person ? (
             <>
               <button
                 type="button"
                 onClick={() => setPerson(null)}
-                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-neutral-400 transition hover:text-white"
+                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-white/55 transition hover:text-white"
               >
                 <ArrowLeft size={14} /> All people
               </button>
-              <h2 className="mt-4 text-[22px] font-semibold text-white">{person}</h2>
-              <p className="mt-1 text-[13px] text-neutral-500">{personFilms.length} titles in the catalog</p>
-              <div className="mt-6 grid grid-cols-2 gap-x-2.5 gap-y-7 sm:gap-x-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+              <p className="eyebrow mt-5">Filmography</p>
+              <h2 className="mt-1 text-[24px] text-white sm:text-[28px]">{person}</h2>
+              <p className="mt-1 text-[13px] text-white/45">{personFilms.length} titles in the catalog</p>
+              <div className={cn("mt-6", GRID_CLASS)}>
                 {personFilms.map((film) => (
                   <FilmCard key={film.slug} film={film} />
                 ))}
@@ -551,35 +718,55 @@ export function SearchClient({ films }: { films: Film[] }) {
             </>
           ) : trimmedQuery.length >= 2 ? (
             <>
-              <h2 className="text-[16px] font-semibold text-white">
-                {loading && remotePeople.length === 0 ? "Searching people…" : `${remotePeople.length} people`}
-              </h2>
+              <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                <div>
+                  <p className="eyebrow">People</p>
+                  <h2 className="mt-1 text-[20px] text-white sm:text-[23px]">
+                    {loading && remotePeople.length === 0 ? "Searching people…" : `People matching “${trimmedQuery}”`}
+                  </h2>
+                </div>
+                {!loading || remotePeople.length > 0 ? (
+                  <span className="pb-1 text-[12.5px] text-white/45">{remotePeople.length} people</span>
+                ) : null}
+              </div>
               {loading && remotePeople.length === 0 ? (
                 <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
                   {Array.from({ length: 9 }).map((_, i) => (
-                    <div key={i} className="h-[68px] animate-pulse rounded-xl bg-white/[0.045]" />
+                    <div key={i} className="skeleton h-[76px] rounded-2xl" />
                   ))}
                 </div>
               ) : remotePeople.length === 0 ? (
-                <p className="mt-8 text-center text-[14px] text-neutral-500">No people in our library match “{trimmedQuery}”.</p>
+                <div className="mt-6 flex flex-col items-center rounded-3xl border border-white/[0.08] bg-white/[0.025] px-6 py-12 text-center">
+                  <span className="grid h-14 w-14 place-items-center rounded-full border border-white/10 bg-white/[0.05] text-white/55">
+                    <User size={22} />
+                  </span>
+                  <h3 className="mt-4 text-[19px] text-white">No people found for “{trimmedQuery}”</h3>
+                  <p className="mt-2 text-[13.5px] text-white/50">Try a full name, or switch to Titles to search movies and shows.</p>
+                </div>
               ) : (
-                <div key={trimmedQuery} className={cn("search-in mt-5 grid gap-2.5 transition-opacity duration-300 sm:grid-cols-2 lg:grid-cols-3", loading && "opacity-50")}>
+                <div
+                  key={trimmedQuery}
+                  className={cn(
+                    "search-in mt-5 grid gap-2.5 transition-opacity duration-300 sm:grid-cols-2 lg:grid-cols-3",
+                    loading && "opacity-50",
+                  )}
+                >
                   {remotePeople.map((p) => (
                     <Link
                       key={p.id}
                       href={`/person/${p.id}`}
-                      className="flex items-center gap-3.5 rounded-xl border border-white/[0.07] bg-white/[0.03] p-3.5 transition hover:border-white/[0.18] hover:bg-white/[0.05]"
+                      className="flex items-center gap-3.5 rounded-2xl border border-white/[0.08] bg-white/[0.035] p-3.5 backdrop-blur-sm transition duration-200 hover:border-white/[0.22] hover:bg-white/[0.07]"
                     >
                       {p.profile ? (
-                        <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[10px] ring-1 ring-white/10">
-                          <Image src={p.profile} alt="" fill sizes="44px" className="object-cover" />
+                        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-white/15">
+                          <Image src={p.profile} alt="" fill sizes="48px" className="object-cover" />
                         </span>
                       ) : (
-                        <PersonAvatar name={p.name} className="h-11 w-11 shrink-0 text-[13px]" />
+                        <PersonAvatar name={p.name} className="h-12 w-12 shrink-0 text-[13px]" />
                       )}
                       <span className="min-w-0">
                         <span className="block truncate text-[14px] font-medium text-white">{p.name}</span>
-                        <span className="block truncate text-[12px] text-neutral-500">
+                        <span className="block truncate text-[12px] text-white/45">
                           {p.department}
                           {p.knownFor.length ? ` · Known for ${p.knownFor.join(", ")}` : ""}
                         </span>
@@ -591,19 +778,25 @@ export function SearchClient({ films }: { films: Film[] }) {
             </>
           ) : (
             <>
-              <h2 className="text-[16px] font-semibold text-white">Popular people</h2>
+              <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                <div>
+                  <p className="eyebrow">People</p>
+                  <h2 className="mt-1 text-[20px] text-white sm:text-[23px]">Popular people</h2>
+                </div>
+                <span className="pb-1 text-[12.5px] text-white/45">From the catalog</span>
+              </div>
               <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {localPeople.slice(0, 30).map((p) => (
                   <button
                     key={p.name}
                     type="button"
                     onClick={() => setPerson(p.name)}
-                    className="flex items-center gap-3.5 rounded-xl border border-white/[0.07] bg-white/[0.03] p-3.5 text-left transition hover:border-white/[0.18] hover:bg-white/[0.05]"
+                    className="flex items-center gap-3.5 rounded-2xl border border-white/[0.08] bg-white/[0.035] p-3.5 text-left backdrop-blur-sm transition duration-200 hover:border-white/[0.22] hover:bg-white/[0.07]"
                   >
-                    <PersonAvatar name={p.name} className="h-11 w-11 shrink-0 text-[13px]" />
+                    <PersonAvatar name={p.name} className="h-12 w-12 shrink-0 text-[13px]" />
                     <span className="min-w-0">
                       <span className="block truncate text-[14px] font-medium text-white">{p.name}</span>
-                      <span className="block text-[12px] text-neutral-500">
+                      <span className="block text-[12px] text-white/45">
                         {p.director ? "Director" : "Cast"} · {p.titles.length} title{p.titles.length === 1 ? "" : "s"}
                       </span>
                     </span>
@@ -616,7 +809,7 @@ export function SearchClient({ films }: { films: Film[] }) {
       )}
 
       {mode === "ai" && (
-        <section className="mt-8" aria-label="AI search results">
+        <section className="mt-7" aria-label="AI search results">
           <div className="flex flex-wrap justify-center gap-2">
             {AI_PROMPTS.map((prompt) => (
               <button
@@ -624,10 +817,10 @@ export function SearchClient({ films }: { films: Film[] }) {
                 type="button"
                 onClick={() => setAiQuery(prompt)}
                 className={cn(
-                  "rounded-[10px] border px-3.5 py-1.5 text-[12.5px] font-medium transition duration-200",
+                  "inline-flex h-9 items-center rounded-full border px-4 text-[12.5px] font-medium transition duration-200",
                   aiQuery === prompt
-                    ? "border-white bg-white text-black"
-                    : "border-white/10 bg-white/[0.04] text-neutral-400 hover:border-white/25 hover:text-white",
+                    ? "border-white bg-white text-neutral-900"
+                    : "border-white/[0.14] bg-white/[0.05] text-white/70 backdrop-blur hover:border-white/30 hover:bg-white/[0.1] hover:text-white",
                 )}
               >
                 {prompt}
@@ -636,7 +829,7 @@ export function SearchClient({ films }: { films: Film[] }) {
           </div>
           {aiQuery.trim() ? (
             <>
-              <p className="mt-8 flex items-center justify-center gap-2 text-center text-[13px] text-neutral-500" aria-live="polite">
+              <p className="mt-8 flex items-center justify-center gap-2 text-center text-[13px] text-white/50" aria-live="polite">
                 {aiLoading ? (
                   <>
                     <Sparkles size={14} className="animate-pulse text-sky-300" />
@@ -647,13 +840,16 @@ export function SearchClient({ films }: { films: Film[] }) {
                 )}
               </p>
               {displayedAi.length === 0 && !aiLoading ? (
-                <p className="mt-6 text-center text-[14px] text-neutral-400">Try describing a genre, mood or runtime — e.g. “dark crime dramas”.</p>
+                <p className="mt-6 text-center text-[14px] text-white/60">
+                  Try describing a genre, mood or runtime — e.g. “dark crime dramas”.
+                </p>
               ) : (
-                <div className="mt-6 rounded-3xl border border-sky-300/15 bg-gradient-to-b from-sky-400/[0.05] to-transparent p-4 shadow-[0_0_45px_-18px_rgba(56,189,248,0.35)] sm:p-5">
+                <div className="mt-6 rounded-3xl border border-sky-300/15 bg-gradient-to-b from-sky-400/[0.06] to-transparent p-4 shadow-[0_0_55px_-18px_rgba(56,189,248,0.4)] backdrop-blur-sm sm:p-6">
                   <div
                     key={aiQuery}
                     className={cn(
-                      "search-in grid grid-cols-2 gap-x-2.5 gap-y-7 sm:gap-x-3.5 transition-opacity duration-500 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6",
+                      "search-in transition-opacity duration-500",
+                      GRID_CLASS,
                       aiLoading && "opacity-50",
                     )}
                   >
@@ -665,13 +861,19 @@ export function SearchClient({ films }: { films: Film[] }) {
               )}
             </>
           ) : (
-            <p className="mt-10 flex items-center justify-center gap-2 text-center text-[14px] text-neutral-500">
-              <Sparkles size={15} className="text-sky-300" />
-              Describe a mood — “space survival”, “something sad”, “short films” — and I&rsquo;ll match titles.
-            </p>
+            <div className="mx-auto mt-9 max-w-lg rounded-3xl border border-sky-300/15 bg-gradient-to-b from-sky-400/[0.07] to-transparent px-6 py-10 text-center shadow-[0_0_60px_-24px_rgba(56,189,248,0.45)] backdrop-blur-sm">
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-sky-200/25 bg-sky-400/[0.12] text-sky-200">
+                <Sparkles size={20} />
+              </span>
+              <p className="mt-4 text-[15px] leading-relaxed text-white/75">
+                Describe a mood — “space survival”, “something sad”, “short films” — and Ariia will match titles from
+                the catalog and TMDB.
+              </p>
+            </div>
           )}
         </section>
       )}
+      </div>
     </div>
   );
 }

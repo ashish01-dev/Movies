@@ -1,7 +1,8 @@
 import { ContinueWatching } from "@/components/cards/continue-watching";
 import { FilmRow } from "@/components/cards/film-row";
-import { Hero } from "@/components/cards/hero";
 import { LandscapeCard } from "@/components/cards/landscape-card";
+import { LiveHero } from "@/components/cards/live-hero";
+import { LiveNewReleases } from "@/components/cards/live-new-releases";
 import { MyListRow } from "@/components/cards/my-list-row";
 import { OrderedSections } from "@/components/media/ordered-sections";
 import { RankedRow } from "@/components/cards/ranked-row";
@@ -37,14 +38,12 @@ export default async function HomePage() {
       id: "continue",
       node: <ContinueWatching films={films} />,
     },
-    ...(newlyReleased.length > 0
-      ? [
-          {
-            id: "newly-released",
-            node: <FilmRow title="Newly released" films={newlyReleased} href="/discover" />,
-          },
-        ]
-      : []),
+    {
+      id: "newly-released",
+      // Always mounted: if the SSR/build snapshot had no releases, the
+      // client refresh fills the row as soon as /api/releases answers.
+      node: <LiveNewReleases title="Newly released" initial={newlyReleased} href="/discover" />,
+    },
     {
       id: "trending-movies",
       node: <FilmRow title="Trending movies this week" films={trending} href="/movies" priorityCount={5} />,
@@ -90,7 +89,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero films={featured} />
+      <LiveHero initial={featured} />
       <div className="relative z-10">
         <OrderedSections sections={sections} />
       </div>
