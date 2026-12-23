@@ -13,17 +13,20 @@ export interface SubtitleTrack {
   default?: boolean;
 }
 
-/** The four headline scores shown everywhere a title appears. */
+/**
+ * The four headline scores. Only real, fetched values are present — a
+ * missing source stays undefined and the UI simply omits that badge.
+ */
 export interface Ratings {
-  /** /10 */
-  imdb: number;
+  /** IMDb rating /10 */
+  imdb?: number;
   imdbVotes?: string;
-  /** % critics score */
-  rottenTomatoes: number;
-  /** /100 */
-  metacritic: number;
-  /** /10 */
-  tmdb: number;
+  /** Rotten Tomatoes Tomatometer % */
+  rottenTomatoes?: number;
+  /** Metacritic Metascore /100 */
+  metacritic?: number;
+  /** TMDB user score /10 */
+  tmdb?: number;
 }
 
 export interface CastMember {
@@ -71,6 +74,8 @@ export interface Film {
   // --- Rich metadata (mock for now; later replaced 1:1 by the TMDB API) ---
   backdrop?: string;
   ratings?: Ratings;
+  /** IMDb id (tt…) from TMDB external_ids — used to fetch real IMDb scores. */
+  imdbId?: string;
   castDetails?: CastMember[];
   writers?: string[];
   country?: string;

@@ -11,7 +11,7 @@ import { PersonAvatar } from "@/components/media/person-avatar";
 import { RatingChips, RatingsPanel } from "@/components/media/rating-chip";
 import { Spoiler } from "@/components/media/spoiler";
 import { getFilm, getFilms, getRelated } from "@/lib/server/catalog";
-import { backdropOf, getRatings } from "@/lib/ratings";
+import { backdropOf, getRatings, hasRatings } from "@/lib/ratings";
 import { formatRuntime, initials } from "@/lib/format";
 import type { CastMember, Film } from "@/lib/types";
 
@@ -28,12 +28,15 @@ export async function generateMetadata({
   const { slug } = await params;
   const film = await getFilm(slug);
   if (!film) return { title: "Not found" };
+  const r = getRatings(film);
+  const ratingLabel =
+    r.imdb !== undefined ? ` — IMDb ${r.imdb.toFixed(1)}` : r.tmdb !== undefined ? ` — TMDB ${r.tmdb.toFixed(1)}` : "";
 
   return {
     title: `${film.title} (${film.year})`,
     description: film.synopsis,
     openGraph: {
-      title: `${film.title} (${film.year}) — IMDb ${getRatings(film).imdb.toFixed(1)}`,
+      title: `${film.title} (${film.year})${ratingLabel}`,
       description: film.synopsis,
       type: "video.movie",
       images: [{ url: backdropOf(film), width: 1280, height: 720, alt: `${film.title} backdrop` }],
@@ -138,12 +141,16 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
                 sizes="(max-width: 768px) 288px, 288px"
                 className="object-cover"
               />
-              <span className="absolute bottom-3 left-3 rounded-md bg-[#f5c518] px-2 py-1 text-[11px] font-bold tabular-nums text-black">
-                IMDb {ratings.imdb.toFixed(1)}
-              </span>
-              <span className="absolute bottom-3 right-3 rounded-md bg-black/65 px-2 py-1 text-[11px] font-semibold tabular-nums text-white backdrop-blur-sm">
-                {ratings.rottenTomatoes}% RT
-              </span>
+              {ratings.imdb !== undefined ? (
+                <span className="absolute bottom-3 left-3 rounded-md bg-[#f5c518] px-2 py-1 text-[11px] font-bold tabular-nums text-black">
+                  IMDb {ratings.imdb.toFixed(1)}
+                </span>
+              ) : null}
+              {ratings.rottenTomatoes !== undefined ? (
+                <span className="absolute bottom-3 right-3 rounded-md bg-black/65 px-2 py-1 text-[11px] font-semibold tabular-nums text-white">
+                  {ratings.rottenTomatoes}% RT
+                </span>
+              ) : null}
             </div>
 
             <div className="mt-5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
@@ -183,8 +190,12 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
             <p className="mt-3 max-w-xl text-[16px] text-white/65">{film.tagline}</p>
 
             <div className="mt-5 flex flex-wrap items-center gap-x-2.5 gap-y-2">
-              <RatingChips film={film} />
-              <span aria-hidden className="text-white/35">•</span>
+              {hasRatings(ratings) ? (
+                <>
+                  <RatingChips film={film} />
+                  <span aria-hidden className="text-white/35">•</span>
+                </>
+              ) : null}
               <span className="text-[13px] font-semibold text-white">{film.year}</span>
               <span aria-hidden className="text-white/35">•</span>
               <span className="text-[13px] font-semibold text-white">
@@ -207,17 +218,23 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
 
             {isSeries ? <EpisodePicker film={film} /> : null}
 
-            <section aria-label="Ratings" className="mt-10 max-w-2xl">
-              <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Ratings</h2>
-              <div className="mt-4">
-                <RatingsPanel film={film} />
-              </div>
-              {film.awards ? (
-                <p className="mt-3 inline-flex items-center gap-2 text-[12.5px] text-white/70">
-                  <Award size={13} className="text-[#f5c518]" /> {film.awards}
-                </p>
-              ) : null}
-            </section>
+            {hasRatings(ratings) ? (
+              <section aria-label="Ratings" className="mt-10 max-w-2xl">
+                <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Ratings</h2>
+                <div className="mt-4">
+                  <RatingsPanel film={film} />
+                </div>
+                {film.awards ? (
+                  <p className="mt-3 inline-flex items-center gap-2 text-[12.5px] text-white/70">
+                    <Award size={13} className="text-[#f5c518]" /> {film.awards}
+                  </p>
+                ) : null}
+              </section>
+            ) : film.awards ? (
+              <p className="mt-10 inline-flex items-center gap-2 text-[12.5px] text-white/70">
+                <Award size={13} className="text-[#f5c518]" /> {film.awards}
+              </p>
+            ) : null}
 
             <dl className="mt-10 grid max-w-2xl grid-cols-1 gap-x-10 gap-y-5 border-t border-white/10 pt-7 text-[13px] sm:grid-cols-2">
               {details.map(([label, value]) => (

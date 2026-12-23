@@ -5,6 +5,7 @@ import { LandscapeCard } from "@/components/cards/landscape-card";
 import { RankedRow } from "@/components/cards/ranked-row";
 import { ScrollRow } from "@/components/cards/scroll-row";
 import { getFilms, withLogos } from "@/lib/server/catalog";
+import { rankScore } from "@/lib/ratings";
 import type { Film } from "@/lib/types";
 
 const UPCOMING_PILLS = ["In 2 days", "In 3 days", "Next week", "In 5 days", "Coming soon", "In 1 week"];
@@ -17,8 +18,8 @@ export async function CatalogLanding({ kind }: { kind: "movie" | "series" }) {
   const films = await withLogos(await getFilms());
   const isSeries = kind === "series";
   const pool = films.filter((f) => (f.contentKind === "series") === isSeries && f.collection !== "Open Cinema");
-  const byTmdb = [...pool].sort((a, b) => (b.ratings?.tmdb ?? b.rating) - (a.ratings?.tmdb ?? a.rating));
-  const byImdb = [...pool].sort((a, b) => (b.ratings?.imdb ?? b.rating) - (a.ratings?.imdb ?? a.rating));
+  const byTmdb = [...pool].sort((a, b) => (b.ratings?.tmdb ?? 0) - (a.ratings?.tmdb ?? 0));
+  const byImdb = [...pool].sort((a, b) => rankScore(b) - rankScore(a));
   const heroFilms = pool.filter((f) => f.featured).length ? pool.filter((f) => f.featured) : byTmdb.slice(0, 5);
   const genres = [...new Set(pool.flatMap((f) => f.genres))].sort();
   const shorts = films.filter((f) => f.collection === "Open Cinema");

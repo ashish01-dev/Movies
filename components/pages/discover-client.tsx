@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { FilmCard } from "@/components/cards/film-card";
 import { ForYouBox } from "@/components/pages/for-you-box";
 import { useMediaModal } from "@/components/media/media-modal";
-import { getRatings } from "@/lib/ratings";
+import { getRatings, rankScore } from "@/lib/ratings";
 import { useSettings } from "@/lib/settings";
 import { useWatchedSlugs } from "@/lib/watched";
 import { genreSlug } from "@/lib/genres";
@@ -110,7 +110,7 @@ export function DiscoverClient({ films }: { films: Film[] }) {
       if (country !== "all" && (f.country ?? "United States") !== country) return false;
       if (fromYear !== "any" && f.year < Number(fromYear)) return false;
       if (toYear !== "any" && f.year > Number(toYear)) return false;
-      if (minRating !== "any" && getRatings(f).imdb < Number(minRating)) return false;
+      if (minRating !== "any" && (getRatings(f).imdb ?? 0) < Number(minRating)) return false;
       if (length === "short" && f.runtime >= 120) return false;
       if (length === "medium" && (f.runtime < 120 || f.runtime >= 180)) return false;
       if (length === "long" && f.runtime < 180) return false;
@@ -119,13 +119,13 @@ export function DiscoverClient({ films }: { films: Film[] }) {
     return [...list].sort((a, b) => {
       switch (sort) {
         case "rating":
-          return getRatings(b).imdb - getRatings(a).imdb;
+          return rankScore(b) - rankScore(a);
         case "newest":
           return b.year - a.year;
         case "az":
           return a.title.localeCompare(b.title);
         default:
-          return getRatings(b).tmdb - getRatings(a).tmdb;
+          return (getRatings(b).tmdb ?? 0) - (getRatings(a).tmdb ?? 0);
       }
     });
   }, [films, tab, genre, provider, country, fromYear, toYear, minRating, length, sort]);

@@ -9,7 +9,7 @@ import { AmbientBackdrop } from "@/components/layout/ambient-backdrop";
 import { usePlayer } from "@/components/player/player-overlay";
 import { RatingChips } from "@/components/media/rating-chip";
 import { toast } from "@/lib/toast";
-import { backdropOf } from "@/lib/ratings";
+import { backdropOf, getRatings, hasRatings } from "@/lib/ratings";
 import { cn, formatRuntime } from "@/lib/format";
 import type { Film } from "@/lib/types";
 
@@ -156,8 +156,12 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
           )}
 
           <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-2 [text-shadow:0_2px_12px_rgba(0,0,0,0.8)]">
-            <RatingChips film={film} />
-            <span aria-hidden className="text-white/40">•</span>
+            {hasRatings(getRatings(film)) ? (
+              <>
+                <RatingChips film={film} />
+                <span aria-hidden className="text-white/40">•</span>
+              </>
+            ) : null}
             <span className="text-[13px] font-semibold text-white">{film.year}</span>
             <span aria-hidden className="text-white/40">•</span>
             <span className="text-[13px] font-semibold text-white">

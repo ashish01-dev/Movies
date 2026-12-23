@@ -83,7 +83,7 @@ function aiResults(films: Film[], q: string): Film[] {
       const hay = `${f.title} ${f.director} ${f.cast.join(" ")} ${f.genres.join(" ")} ${f.synopsis}`.toLowerCase();
       return { f, score: words.reduce((acc, w) => acc + (hay.includes(w) ? 1 : 0), 0) };
     })
-    .sort((a, b) => b.score - a.score || getRatings(b.f).tmdb - getRatings(a.f).tmdb);
+    .sort((a, b) => b.score - a.score || (getRatings(b.f).tmdb ?? 0) - (getRatings(a.f).tmdb ?? 0));
   return scored.slice(0, 18).map((x) => x.f);
 }
 

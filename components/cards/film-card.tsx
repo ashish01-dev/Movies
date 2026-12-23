@@ -45,7 +45,9 @@ export function FilmCard({
   const { open } = useMediaModal();
   const isSeries = film.contentKind === "series";
   const inList = hydrated && has(film.slug);
-  const imdb = film.ratings?.imdb ?? film.rating;
+  const imdb = film.ratings?.imdb;
+  const tmdb = film.ratings?.tmdb ?? (film.ratings ? undefined : film.rating);
+  const hasScore = imdb !== undefined || (tmdb !== undefined && tmdb > 0);
 
   const toggleList = (event: React.MouseEvent) => {
     event.preventDefault();
@@ -98,11 +100,24 @@ export function FilmCard({
         <div className="mt-2">
           <p className="truncate font-display text-[13.5px] font-medium leading-[1.25] text-white">{renderTitle()}</p>
           <div className="mt-[3px] flex items-center gap-1.5 text-[11.5px] text-neutral-500">
-            <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-neutral-300 tabular-nums">
-              <Star size={10} className="fill-[#f5c518] text-[#f5c518]" />
-              {imdb.toFixed(1)}
-            </span>
-            <span aria-hidden className="shrink-0">·</span>
+            {hasScore ? (
+              <>
+                <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-neutral-300 tabular-nums">
+                  {imdb !== undefined ? (
+                    <span className="inline-flex items-center gap-1" title="IMDb rating">
+                      <Star size={10} className="fill-[#f5c518] text-[#f5c518]" aria-hidden />
+                      {imdb.toFixed(1)}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1" title="TMDB user score">
+                      <span className="rounded-[3px] bg-[#01b4e4] px-1 py-px text-[8px] font-black leading-none tracking-wide text-white">TMDB</span>
+                      {(tmdb ?? 0).toFixed(1)}
+                    </span>
+                  )}
+                </span>
+                <span aria-hidden className="shrink-0">·</span>
+              </>
+            ) : null}
             <span className="shrink-0 tabular-nums">{film.year}</span>
             <span aria-hidden className="shrink-0">·</span>
             <span className="min-w-0 truncate uppercase tracking-[0.08em]">{isSeries ? "Series" : "Movie"}</span>

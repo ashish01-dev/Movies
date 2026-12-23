@@ -166,6 +166,7 @@ export function VidriftFrame({
           className={`absolute inset-0 h-full w-full border-0 transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
           allowFullScreen
+          referrerPolicy="no-referrer"
           onLoad={onFrameLoad}
         />
       ) : null}

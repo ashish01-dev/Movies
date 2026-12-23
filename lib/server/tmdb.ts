@@ -1,6 +1,7 @@
 import "server-only";
 
 import { GENRE_NAME_BY_ID } from "@/lib/genres";
+import { attachExternalRatings } from "@/lib/server/ratings";
 import type { CastMember, Film, ReviewQuote } from "@/lib/types";
 
 /**
@@ -115,6 +116,7 @@ interface TmdbDetail {
   networks?: Array<{ name: string }>;
   release_dates?: { results?: Array<{ iso_3166_1?: string; release_dates?: Array<{ certification?: string }> }> };
   content_ratings?: { results?: Array<{ iso_3166_1?: string; rating?: string }> };
+  external_ids?: { imdb_id?: string | null };
   reviews?: { results?: Array<{ author?: string; content?: string; author_details?: { rating?: number | null } }> };
 }
 
@@ -124,12 +126,6 @@ function posterUrl(path?: string | null, size: "w500" | "w780" = "w500") {
 
 function backdropUrl(path?: string | null) {
   return path ? `${IMG}/w1280${path}` : undefined;
-}
-
-function formatVotes(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
-  return String(n);
 }
 
 function formatDate(iso?: string): string | undefined {
@@ -148,7 +144,6 @@ function basicFilm(item: TmdbListItem, kind: Kind): Film {
   const title = item.title ?? item.name ?? "Untitled";
   const date = item.release_date ?? item.first_air_date;
   const vote = item.vote_average ?? 0;
-  const votes = item.vote_count ?? 0;
   return {
     slug: `tmdb-${kind}-${item.id}`,
     title,
@@ -171,13 +166,9 @@ function basicFilm(item: TmdbListItem, kind: Kind): Film {
     sources: [],
     contentKind: kind,
     releaseDate: formatDate(date),
-    ratings: {
-      imdb: vote,
-      imdbVotes: votes ? formatVotes(votes) : "—",
-      rottenTomatoes: Math.round(vote * 10),
-      metacritic: Math.round(vote * 10),
-      tmdb: vote,
-    },
+    // Only TMDB's own score is known from a list item; IMDb / RT / Metacritic
+    // are attached later from their real sources (never derived from this).
+    ratings: vote > 0 ? { tmdb: Math.round(vote * 10) / 10 } : undefined,
   };
 }
 
@@ -222,8 +213,15 @@ function enrich(film: Film, detail: TmdbDetail, kind: Kind): Film {
     score: r.author_details?.rating != null ? `${r.author_details.rating}/10` : undefined,
   })).filter((r) => r.quote.length > 20);
 
+  const tmdbVote = detail.vote_average ?? film.ratings?.tmdb;
+
   return {
     ...film,
+    imdbId: detail.external_ids?.imdb_id || film.imdbId,
+    ratings:
+      tmdbVote !== undefined && tmdbVote > 0
+        ? { ...(film.ratings ?? {}), tmdb: Math.round(tmdbVote * 10) / 10 }
+        : film.ratings,
     tagline: detail.tagline || film.tagline,
     runtime: runtime || film.runtime,
     certification: certificationOf(detail, kind),
@@ -344,19 +342,23 @@ export async function getTmdbCatalog(): Promise<Film[]> {
     if (featuredSlugs.has(film.slug)) film.featured = true;
   }
 
-  // Attach official title artwork to every title up front (parallel,
-  // fetch-cached 24h) so heroes/modals/details never flash a text fallback.
-  const logoTargets = entries.filter((e) => enriched.some((f) => f.slug === e.film.slug));
-  for (let i = 0; i < logoTargets.length; i += 15) {
-    const batch = logoTargets.slice(i, i + 15);
-    const logos = await Promise.all(batch.map((e) => getTitleLogo(e.kind, e.id).catch(() => undefined)));
-    batch.forEach((entry, j) => {
-      const film = enriched.find((f) => f.slug === entry.film.slug);
-      if (film && logos[j]) film.logo = logos[j];
-    });
-  }
-
-  return enriched;
+  // Official title artwork + real external ratings run in parallel: logos
+  // are fetch-cached 24h (so heroes/modals/details never flash a text
+  // fallback), while ratings come from IMDb/RT/Metacritic with their own
+  // 12h cache.
+  const logoPromise = (async () => {
+    const bySlug = new Map(enriched.map((film) => [film.slug, film]));
+    for (let i = 0; i < entries.length; i += 15) {
+      const batch = entries.slice(i, i + 15);
+      const logos = await Promise.all(batch.map((e) => getTitleLogo(e.kind, e.id).catch(() => undefined)));
+      batch.forEach((entry, j) => {
+        const film = bySlug.get(entry.film.slug);
+        if (film && logos[j]) film.logo = logos[j];
+      });
+    }
+  })();
+  const [rated] = await Promise.all([attachExternalRatings(enriched), logoPromise]);
+  return rated;
 }
 
 export function parseTmdbSlug(slug: string): { kind: Kind; id: number } | null {
@@ -390,7 +392,7 @@ export async function getLatestTmdbHero(limit = 6): Promise<Film[]> {
     .filter((e) => (seen.has(e.film.slug) ? false : (seen.add(e.film.slug), true)))
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, limit);
-  const enriched = await enrichMany(picked);
+  const enriched = await attachExternalRatings(await enrichMany(picked));
   return enriched.map((f) => ({ ...f, featured: true }));
 }
 
@@ -504,7 +506,8 @@ export async function getTmdbFilmBySlug(slug: string): Promise<Film | undefined>
     parsed.kind,
   );
   // genre_ids path produced no genres from objects — enrich() restores them
-  return { ...enrich(basic, detail, parsed.kind), logo };
+  const [film] = await attachExternalRatings([{ ...enrich(basic, detail, parsed.kind), logo }]);
+  return film;
 }
 
 /* ---------------- Search (live, hits TMDB beyond the cached catalog) ---------------- */
@@ -611,9 +614,7 @@ export async function getTmdbPerson(id: number): Promise<TmdbPersonDetails | und
     const existing = bySlug.get(film.slug);
     if (!existing || (credit.vote_average ?? 0) > (existing.ratings?.tmdb ?? 0)) bySlug.set(film.slug, film);
   }
-  const all = [...bySlug.values()].sort(
-    (a, b) => (b.ratings?.tmdb ?? 0) - (a.ratings?.tmdb ?? 0) || (b.ratings?.imdbVotes === "—" ? 0 : 1),
-  );
+  const all = [...bySlug.values()].sort((a, b) => (b.ratings?.tmdb ?? 0) - (a.ratings?.tmdb ?? 0));
 
   return {
     id: raw.id,

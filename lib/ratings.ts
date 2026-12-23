@@ -1,16 +1,28 @@
 import type { Film, Ratings } from "@/lib/types";
 
-/** All four headline scores for a title, with sane fallbacks for older entries. */
+/**
+ * Headline scores for a title. Never invents IMDb / RT / Metacritic values:
+ * only what was actually fetched (or curated for the open-cinema shorts) is
+ * present. A lightweight film with only TMDB's list score yields `{ tmdb }`.
+ */
 export function getRatings(film: Film): Ratings {
   if (film.ratings) return film.ratings;
-  const score = film.rating;
-  return {
-    imdb: score,
-    imdbVotes: "—",
-    rottenTomatoes: Math.round(score * 10),
-    metacritic: Math.round(score * 10),
-    tmdb: Math.round(score * 10) / 10,
-  };
+  return typeof film.rating === "number" && film.rating > 0 ? { tmdb: Math.round(film.rating * 10) / 10 } : {};
+}
+
+/** Best available score for ranking/sorting (IMDb first, then TMDB). */
+export function rankScore(film: Pick<Film, "ratings" | "rating">): number {
+  return film.ratings?.imdb ?? film.ratings?.tmdb ?? film.rating ?? 0;
+}
+
+/** True when any of the four scores is available. */
+export function hasRatings(ratings: Ratings): boolean {
+  return (
+    ratings.imdb !== undefined ||
+    ratings.rottenTomatoes !== undefined ||
+    ratings.metacritic !== undefined ||
+    ratings.tmdb !== undefined
+  );
 }
 
 export function backdropOf(film: Film): string {

@@ -156,20 +156,24 @@ export function ProfileMenu() {
   const [supaError, setSupaError] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const signupFormRef = useRef<HTMLFormElement>(null);
 
-  // Switching views (e.g. to the taller Create-account form) scrolls the
-  // dialog content smoothly so the form is actually visible.
+  // Switching views starts at the top of the dialog, instantly.
   useEffect(() => {
     if (!dialogOpen) return;
-    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-    if (view === "signup") {
-      const id = window.setTimeout(() => {
-        signupFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 220);
-      return () => window.clearTimeout(id);
-    }
+    const el = scrollRef.current;
+    if (el) el.scrollTop = 0;
   }, [view, dialogOpen]);
+
+  // When a validation message appears, bring it — and the submit button
+  // under it — into view instead of leaving them below the fold.
+  useEffect(() => {
+    if (!dialogOpen || !error) return;
+    const frame = window.requestAnimationFrame(() => {
+      const el = scrollRef.current;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [error, dialogOpen]);
 
   const openDialog = (next: View) => {
     setView(next);
@@ -352,7 +356,32 @@ export function ProfileMenu() {
   );
 
   const submitBtnCls =
-    "mt-1 flex h-11 w-full items-center justify-center rounded-[10px] bg-white text-[15px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60";
+    "flex h-11 w-full items-center justify-center rounded-[10px] bg-white text-[15px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60";
+
+  const closeButton = (floating: boolean) => (
+    <button
+      type="button"
+      onClick={() => setDialogOpen(false)}
+      aria-label="Close"
+      className={cn(
+        "grid h-8 w-8 shrink-0 place-items-center rounded-lg border text-white/80 transition hover:text-white",
+        floating
+          ? "absolute right-3 top-3 z-30 border-white/15 bg-black/55 hover:bg-black"
+          : "border-white/10 bg-white/[0.04] hover:bg-white/[0.1]",
+      )}
+    >
+      <X size={15} />
+    </button>
+  );
+
+  const brand = (size: "sm" | "lg") => (
+    <span className="flex items-center gap-2">
+      <Rocket size={size === "lg" ? 18 : 16} className="fill-white text-white" aria-hidden />
+      <span className={cn("font-semibold tracking-tight text-white", size === "lg" ? "text-[18px]" : "text-[16px]")}>
+        Amovies<span className="text-sky-300">.</span>
+      </span>
+    </span>
+  );
 
   return (
     <>
@@ -435,65 +464,58 @@ export function ProfileMenu() {
       </GlassMenu>
 
       <GlassDialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <GlassDialogContent tint={0.92} blur={5} dim={0.55} className="max-h-[96svh] overflow-y-hidden! rounded-2xl!">
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setDialogOpen(false)}
-              aria-label="Close"
-              className="absolute -top-1 right-0 z-30 grid h-9 w-9 place-items-center rounded-[10px] border border-white/10 bg-black/70 text-white/80 backdrop-blur transition hover:bg-black hover:text-white"
-            >
-              <X size={16} />
-            </button>
-
-            {(view === "signin" || view === "signup") && (
-              <>
-                <div className="-mx-[22px] -mt-[23px] overflow-hidden rounded-t-2xl" aria-hidden>
-                  <div
-                    className={cn(
-                      "relative flex items-start justify-center gap-2.5 overflow-hidden bg-[#0d0d0d] px-4 pt-2",
-                      view === "signup" ? "h-[56px] sm:h-[72px]" : "h-[84px] sm:h-[96px]",
-                    )}
-                  >
-                    {COLLAGE.map((p, i) => (
-                      <div
-                        key={i}
-                        className={cn("relative aspect-[2/3] w-[64px] shrink-0 overflow-hidden rounded-md shadow-[0_14px_30px_rgba(0,0,0,0.55)] sm:w-[76px] sm:rounded-lg", p.mt)}
-                        style={{ transform: `rotate(${p.rotate})` }}
-                      >
-                        <Image src={p.src} alt="" fill sizes="82px" className="object-cover" />
-                      </div>
-                    ))}
-                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0a0a0a] to-transparent" />
-                  </div>
+        <GlassDialogContent
+          tint={0.92}
+          blur={5}
+          dim={0.55}
+          className="max-h-[96svh] gap-0! rounded-2xl! p-0!"
+        >
+          <div className="flex min-h-0 w-full flex-col overflow-hidden rounded-2xl">
+            {view === "signin" || view === "signup" ? (
+              <div className="relative h-[104px] shrink-0 overflow-hidden bg-[#0b0c0e] sm:h-[114px]">
+                <div className="absolute inset-x-0 top-2.5 flex items-start justify-center gap-2.5 px-8 sm:gap-3" aria-hidden>
+                  {COLLAGE.map((p, i) => (
+                    <div
+                      key={i}
+                      className={cn(
+                        "relative aspect-[2/3] w-[58px] shrink-0 overflow-hidden rounded-md shadow-[0_14px_30px_rgba(0,0,0,0.55)] sm:w-[68px] sm:rounded-lg",
+                        p.mt,
+                      )}
+                      style={{ transform: `rotate(${p.rotate})` }}
+                    >
+                      <Image src={p.src} alt="" fill sizes="72px" className="object-cover" />
+                    </div>
+                  ))}
                 </div>
-                <div className="relative z-10 -mt-6 flex items-center gap-2 sm:-mt-8">
-                  <Rocket size={20} className="fill-white text-white" aria-hidden />
-                  <span className="text-[20px] font-semibold tracking-tight text-white">
-                    Amovies<span className="text-sky-300">.</span>
-                  </span>
-                </div>
-              </>
+                <div
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#111214] via-[#111214]/85 to-transparent"
+                />
+                <div className="absolute bottom-3 left-5 sm:left-6">{brand("lg")}</div>
+                {closeButton(true)}
+              </div>
+            ) : (
+              <div className="flex h-14 shrink-0 items-center justify-between px-5 sm:px-6">
+                {brand("sm")}
+                {closeButton(false)}
+              </div>
             )}
 
             <div
               ref={scrollRef}
-              className={cn(
-                "flex max-h-[calc(96svh-148px)] flex-col gap-3 overflow-y-auto overscroll-contain px-0.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-3.5",
-                view === "forgot" || view === "key" ? "pt-2" : "pt-3 sm:pt-5",
-              )}
+              className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-5 pt-4 [scrollbar-width:none] sm:px-6 sm:pb-6 sm:pt-5 [&::-webkit-scrollbar]:hidden"
             >
               {view === "signin" && (
-                <>
+                <div className="flex flex-col gap-4">
                   <div>
-                    <h2 className="text-[18px] font-semibold text-white">Sign in to sync your list</h2>
-                    <p className="mt-1 text-[14px] leading-snug text-white/55">
+                    <h2 className="text-[18px] font-semibold leading-snug text-white">Sign in to sync your list</h2>
+                    <p className="mt-1 text-[13.5px] leading-snug text-white/55">
                       Your list, progress and new episode alerts on every device.
                     </p>
                   </div>
                   {tabs}
                   <form onSubmit={submitSignIn} className="flex flex-col gap-3.5">
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <label htmlFor="nocturne-username" className={labelCls}>Username</label>
                       <input
                         id="nocturne-username"
@@ -524,11 +546,9 @@ export function ProfileMenu() {
                       }
                     />
                     {error ? <p role="alert" className={errorCls}>{error}</p> : null}
-                    <div className="sticky bottom-0 z-10 -mx-1 bg-[#0a0c0e]/95 px-1 pb-1 pt-2 backdrop-blur-md">
-                      <button type="submit" disabled={busy} className={submitBtnCls}>
-                        {busy ? "Signing in…" : "Sign in"}
-                      </button>
-                    </div>
+                    <button type="submit" disabled={busy} className={submitBtnCls}>
+                      {busy ? "Signing in…" : "Sign in"}
+                    </button>
                   </form>
 
                   {supabaseReady ? (
@@ -594,21 +614,16 @@ export function ProfileMenu() {
                           </button>
                         </form>
                       )}
-                      {emailOpen && supaError && !supaPassword ? (
-                        <p role="alert" className={errorCls}>
-                          {supaError}
-                        </p>
-                      ) : null}
                     </>
                   ) : null}
-                </>
+                </div>
               )}
 
               {view === "signup" && (
-                <>
+                <div className="flex flex-col gap-4">
                   <div>
-                    <h2 className="text-[18px] font-semibold text-white">Create your account</h2>
-                    <ul className="mt-1.5 hidden flex-col gap-1 text-[12.5px] text-white/80 sm:mt-2 sm:flex sm:gap-1.5 sm:text-[13px]">
+                    <h2 className="text-[18px] font-semibold leading-snug text-white">Create your account</h2>
+                    <ul className="mt-2 hidden flex-col gap-1.5 text-[12.5px] text-white/80 sm:flex sm:text-[13px]">
                       <li className="flex items-center gap-2">
                         <FolderOpen size={14} className="shrink-0 text-sky-300" /> Your list and folders on every device
                       </li>
@@ -622,8 +637,8 @@ export function ProfileMenu() {
                     <p className="mt-1.5 text-[12.5px] text-white/70 sm:hidden">Your list, progress &amp; alerts on every device.</p>
                   </div>
                   {tabs}
-                  <form ref={signupFormRef} onSubmit={submitSignUp} className="scroll-mt-2 flex flex-col gap-3 sm:gap-3.5">
-                    <div className="flex flex-col gap-1">
+                  <form onSubmit={submitSignUp} className="flex flex-col gap-3.5">
+                    <div className="flex flex-col gap-1.5">
                       <label htmlFor="nocturne-new-username" className={labelCls}>Username</label>
                       <input
                         id="nocturne-new-username"
@@ -635,7 +650,7 @@ export function ProfileMenu() {
                       />
                       <p className={helperCls}>3 to 20 characters. Letters, numbers and underscores.</p>
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <PasswordInput
                         label="Password"
                         value={password}
@@ -645,7 +660,7 @@ export function ProfileMenu() {
                       />
                       <p className={helperCls}>At least 8 characters</p>
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <label htmlFor="nocturne-confirm" className={labelCls}>Confirm password</label>
                       <input
                         id="nocturne-confirm"
@@ -665,35 +680,33 @@ export function ProfileMenu() {
                       </p>
                     </div>
                     {error ? <p role="alert" className={errorCls}>{error}</p> : null}
-                    <div className="sticky bottom-0 z-10 -mx-1 bg-[#0a0c0e]/95 px-1 pb-1 pt-2 backdrop-blur-md">
-                      <button type="submit" disabled={busy} className={submitBtnCls}>
-                        {busy ? "Creating account…" : "Create account"}
-                      </button>
-                    </div>
+                    <button type="submit" disabled={busy} className={submitBtnCls}>
+                      {busy ? "Creating account…" : "Create account"}
+                    </button>
                   </form>
-                </>
+                </div>
               )}
 
               {view === "forgot" && (
-                <>
+                <div className="flex flex-col gap-4">
                   <button
                     type="button"
                     onClick={() => {
                       setView("signin");
                       setError(null);
                     }}
-                    className="inline-flex items-center gap-1 self-start text-[14px] font-medium text-white/70 transition hover:text-white"
+                    className="-ml-0.5 inline-flex items-center gap-1 self-start text-[13.5px] font-medium text-white/70 transition hover:text-white"
                   >
                     <ChevronLeft size={16} /> Back to sign in
                   </button>
                   <div>
-                    <h2 className="text-[18px] font-semibold text-white">Reset your password</h2>
-                    <p className="mt-1 text-[14px] leading-snug text-white/55">
+                    <h2 className="text-[18px] font-semibold leading-snug text-white">Reset your password</h2>
+                    <p className="mt-1 text-[13.5px] leading-snug text-white/55">
                       Enter your username and the recovery key you saved when you signed up.
                     </p>
                   </div>
                   <form onSubmit={submitReset} className="flex flex-col gap-3.5">
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <label htmlFor="nocturne-reset-username" className={labelCls}>Username</label>
                       <input
                         id="nocturne-reset-username"
@@ -704,7 +717,7 @@ export function ProfileMenu() {
                         className={inputCls}
                       />
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <label htmlFor="nocturne-recovery-key" className={labelCls}>Recovery key</label>
                       <input
                         id="nocturne-recovery-key"
@@ -716,7 +729,7 @@ export function ProfileMenu() {
                         className={cn(inputCls, "font-mono tracking-[0.14em]")}
                       />
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <PasswordInput
                         label="New password"
                         value={password}
@@ -726,7 +739,7 @@ export function ProfileMenu() {
                       />
                       <p className={helperCls}>At least 8 characters</p>
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <label htmlFor="nocturne-reset-confirm" className={labelCls}>Confirm new password</label>
                       <input
                         id="nocturne-reset-confirm"
@@ -739,20 +752,18 @@ export function ProfileMenu() {
                       />
                     </div>
                     {error ? <p role="alert" className={errorCls}>{error}</p> : null}
-                    <div className="sticky bottom-0 z-10 -mx-1 bg-[#0a0c0e]/95 px-1 pb-1 pt-2 backdrop-blur-md">
-                      <button type="submit" disabled={busy} className={submitBtnCls}>
-                        {busy ? "Resetting…" : "Reset password"}
-                      </button>
-                    </div>
+                    <button type="submit" disabled={busy} className={submitBtnCls}>
+                      {busy ? "Resetting…" : "Reset password"}
+                    </button>
                   </form>
-                </>
+                </div>
               )}
 
               {view === "key" && (
-                <>
+                <div className="flex flex-col gap-4">
                   <div>
-                    <h2 className="text-[18px] font-semibold text-white">Save your recovery key</h2>
-                    <p className="mt-1 text-[14px] leading-snug text-white/55">
+                    <h2 className="text-[18px] font-semibold leading-snug text-white">Save your recovery key</h2>
+                    <p className="mt-1 text-[13.5px] leading-snug text-white/55">
                       This key is the only way back into your account. Store it somewhere safe — we can&rsquo;t
                       recover it for you.
                     </p>
@@ -763,7 +774,7 @@ export function ProfileMenu() {
                   <button
                     type="button"
                     onClick={() => void copyKey()}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-white/20 bg-white/[0.05] text-[14px] font-semibold text-white transition hover:border-white/45 active:scale-[0.99]"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-white/20 bg-white/[0.05] text-[14px] font-semibold text-white transition hover:border-white/45 hover:bg-white/[0.08] active:scale-[0.99]"
                   >
                     {copied ? <Check size={16} className="text-emerald-400" /> : <Copy size={16} />}
                     {copied ? "Copied" : "Copy recovery key"}
@@ -771,7 +782,7 @@ export function ProfileMenu() {
                   <button type="button" onClick={finishKeyView} className={submitBtnCls}>
                     I&rsquo;ve saved my key
                   </button>
-                </>
+                </div>
               )}
             </div>
           </div>

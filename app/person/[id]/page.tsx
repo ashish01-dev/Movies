@@ -86,8 +86,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               ) : null}
               {topRated ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <Star size={13} className="fill-[#f5c518] text-[#f5c518]" />
-                  Top rated {topRated.ratings?.tmdb.toFixed(1)}/10 · {topRated.title}
+                  <Star size={13} className="fill-[#01b4e4] text-[#01b4e4]" />
+                  TMDB {topRated.ratings?.tmdb?.toFixed(1) ?? topRated.rating.toFixed(1)}/10 · {topRated.title}
                 </span>
               ) : null}
               <span>

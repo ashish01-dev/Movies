@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FilmCard } from "@/components/cards/film-card";
 import { useMyList } from "@/components/auth/my-list-provider";
-import { getRatings } from "@/lib/ratings";
+import { getRatings, rankScore } from "@/lib/ratings";
 import { useSettings } from "@/lib/settings";
 import { useWatchedSlugs } from "@/lib/watched";
 import { cn } from "@/lib/format";
@@ -54,7 +54,7 @@ export function BrowseGrid({ films }: { films: Film[] }) {
       if (tab === "list" && !ids.includes(film.slug)) return false;
       if (genre !== "all" && !film.genres.includes(genre)) return false;
       if (only4k && !film.quality?.includes("4K")) return false;
-      if (getRatings(film).imdb < minImdb) return false;
+      if (minImdb > 0 && (getRatings(film).imdb ?? 0) < minImdb) return false;
       if (q) {
         const haystack = [film.title, film.director, ...film.cast, ...film.genres, String(film.year)]
           .join(" ")
@@ -73,7 +73,7 @@ export function BrowseGrid({ films }: { films: Film[] }) {
         case "runtime":
           return b.runtime - a.runtime;
         default:
-          return (b.ratings?.imdb ?? b.rating) - (a.ratings?.imdb ?? a.rating);
+          return rankScore(b) - rankScore(a);
       }
     });
   }, [films, tab, genre, query, sort, minImdb, only4k, ids]);
@@ -148,7 +148,7 @@ export function BrowseGrid({ films }: { films: Film[] }) {
         <label className="relative w-[170px]">
           <span className="sr-only">Sort by</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={selectClass} aria-label="Sort by">
-            <option value="rating">Top IMDb</option>
+            <option value="rating">Top rated</option>
             <option value="year">Newest first</option>
             <option value="title">A – Z</option>
             <option value="runtime">Longest runtime</option>

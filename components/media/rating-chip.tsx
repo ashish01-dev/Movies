@@ -4,7 +4,8 @@ import type { Film } from "@/lib/types";
 
 /**
  * ShuttleTV-style inline score row: tiny brand marks + scores separated by dots.
- * Plain text and spans only — no canvases, no blur — so heroes stay at 60fps.
+ * Only real, available scores are rendered — never a score borrowed from
+ * another source. Plain text and spans only — no canvases, no blur.
  */
 export function RatingChips({
   film,
@@ -14,70 +15,100 @@ export function RatingChips({
   className?: string;
 }) {
   const r = getRatings(film);
-  return (
-    <span className={cn("inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13px] font-semibold text-white", className)}>
-      <span className="inline-flex items-center gap-1.5" title="User score from our servers">
-        <span className="rounded-[4px] bg-[#01b4e4] px-1 py-px text-[8px] font-black tracking-wide text-white">USER</span>
+  const chips: React.ReactNode[] = [];
+
+  if (r.tmdb !== undefined) {
+    chips.push(
+      <span key="tmdb" className="inline-flex items-center gap-1.5" title="TMDB user score">
+        <span className="rounded-[4px] bg-[#01b4e4] px-1 py-px text-[8px] font-black tracking-wide text-white">TMDB</span>
         {r.tmdb.toFixed(1)}
         <span className="font-medium text-white/50">/10</span>
-      </span>
-      <span aria-hidden className="text-white/35">•</span>
-      <span className="inline-flex items-center gap-1.5" title="IMDb rating">
+      </span>,
+    );
+  }
+  if (r.imdb !== undefined) {
+    chips.push(
+      <span key="imdb" className="inline-flex items-center gap-1.5" title="IMDb rating">
         <span className="rounded-[4px] bg-[#f5c518] px-1 py-px text-[8px] font-black tracking-wide text-black">IMDb</span>
         {r.imdb.toFixed(1)}
         <span className="font-medium text-white/50">/10</span>
-      </span>
-      <span aria-hidden className="text-white/35">•</span>
-      <span className="inline-flex items-center gap-1.5" title="Rotten Tomatoes critics score">
+      </span>,
+    );
+  }
+  if (r.rottenTomatoes !== undefined) {
+    chips.push(
+      <span key="rt" className="inline-flex items-center gap-1.5" title="Rotten Tomatoes Tomatometer">
         <span className="h-3.5 w-3.5 rounded-[10px] bg-[#fa320a] ring-2 ring-white/20" aria-hidden />
         {r.rottenTomatoes}%
-      </span>
-      <span aria-hidden className="text-white/35">•</span>
-      <span className="inline-flex items-center gap-1.5" title="Metacritic score">
+      </span>,
+    );
+  }
+  if (r.metacritic !== undefined) {
+    chips.push(
+      <span key="mc" className="inline-flex items-center gap-1.5" title="Metacritic Metascore">
         <span className="h-3 w-3 rounded-[4px]" style={{ backgroundColor: metaColor(r.metacritic) }} aria-hidden />
         {r.metacritic}
-      </span>
+      </span>,
+    );
+  }
+
+  if (chips.length === 0) return null;
+
+  return (
+    <span className={cn("inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13px] font-semibold text-white", className)}>
+      {chips.map((chip, i) => (
+        <span key={i} className="inline-flex items-center gap-2.5">
+          {i > 0 ? <span aria-hidden className="text-white/35">•</span> : null}
+          {chip}
+        </span>
+      ))}
     </span>
   );
 }
 
-/** The full four-score panel used on the movie page. */
+/** The full score panel used on the movie page — only rows with a real score. */
 export function RatingsPanel({ film }: { film: Film }) {
   const r = getRatings(film);
-  const rows = [
-    {
+  const rows: Array<{ label: string; detail: string; value: string; suffix: string; dot: string }> = [];
+
+  if (r.imdb !== undefined) {
+    rows.push({
       label: "IMDb",
-      detail: r.imdbVotes && r.imdbVotes !== "—" ? `${r.imdbVotes} votes` : "Audience score",
+      detail: r.imdbVotes ? `${r.imdbVotes} votes` : "Audience score",
       value: r.imdb.toFixed(1),
       suffix: "/10",
-      pct: Math.min(100, (r.imdb / 10) * 100),
       dot: "#f5c518",
-    },
-    {
+    });
+  }
+  if (r.rottenTomatoes !== undefined) {
+    rows.push({
       label: "Rotten Tomatoes",
-      detail: "Critics score",
+      detail: "Critics score · Tomatometer",
       value: String(r.rottenTomatoes),
       suffix: "%",
-      pct: r.rottenTomatoes,
       dot: "#fa320a",
-    },
-    {
+    });
+  }
+  if (r.metacritic !== undefined) {
+    rows.push({
       label: "Metacritic",
       detail: r.metacritic >= 75 ? "Generally favourable" : r.metacritic >= 50 ? "Mixed or average" : "Generally unfavourable",
       value: String(r.metacritic),
       suffix: "/100",
-      pct: r.metacritic,
       dot: metaColor(r.metacritic),
-    },
-    {
-      label: "User Score",
-      detail: "From our servers",
+    });
+  }
+  if (r.tmdb !== undefined) {
+    rows.push({
+      label: "TMDB",
+      detail: "User score",
       value: r.tmdb.toFixed(1),
       suffix: "/10",
-      pct: Math.min(100, (r.tmdb / 10) * 100),
       dot: "#01b4e4",
-    },
-  ];
+    });
+  }
+
+  if (rows.length === 0) return null;
 
   return (
     <div className="divide-y divide-white/[0.07]">

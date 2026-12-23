@@ -1,6 +1,8 @@
 import "server-only";
 
 import { ALL_FILMS, SHORTS } from "@/lib/movies-data";
+import { rankScore } from "@/lib/ratings";
+import { attachExternalRatings } from "@/lib/server/ratings";
 import { getLatestTmdbHero, getNewReleases as fetchNewReleases, getTitleLogo, getTmdbCatalog, getTmdbFilmBySlug, hasTmdbCredentials, parseTmdbSlug } from "@/lib/server/tmdb";
 
 const logoCache = new Map<string, string | undefined>();
@@ -57,7 +59,8 @@ async function loadCatalog(): Promise<Film[] | null> {
   try {
     const tmdbFilms = await getTmdbCatalog();
     if (tmdbFilms.length === 0) return null;
-    return [...(await withLogos(tmdbFilms)), ...SHORTS];
+    const shorts = await attachExternalRatings(SHORTS).catch(() => SHORTS);
+    return [...(await withLogos(tmdbFilms)), ...shorts];
   } catch (error) {
     console.error("[catalog] TMDB fetch failed, using demo catalog:", error);
     return null;
@@ -227,7 +230,7 @@ export function getRelated(films: Film[], film: Film, limit = 6): Film[] {
       film: candidate,
       overlap: candidate.genres.filter((genre) => film.genres.includes(genre)).length,
     }))
-    .sort((a, b) => b.overlap - a.overlap || (b.film.ratings?.imdb ?? b.film.rating) - (a.film.ratings?.imdb ?? a.film.rating))
+    .sort((a, b) => b.overlap - a.overlap || rankScore(b.film) - rankScore(a.film))
     .slice(0, limit)
     .map((entry) => entry.film);
 }
@@ -249,6 +252,6 @@ export function getByGenre(films: Film[], genre: string): Film[] {
 
 export function getTopRated(films: Film[], limit = 10): Film[] {
   return [...films]
-    .sort((a, b) => (b.ratings?.imdb ?? b.rating) - (a.ratings?.imdb ?? a.rating))
+    .sort((a, b) => rankScore(b) - rankScore(a))
     .slice(0, limit);
 }

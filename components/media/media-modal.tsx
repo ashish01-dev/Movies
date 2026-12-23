@@ -23,7 +23,7 @@ import { usePlayer } from "@/components/player/player-overlay";
 import { RatingChips } from "@/components/media/rating-chip";
 import { Spoiler } from "@/components/media/spoiler";
 import { toast } from "@/lib/toast";
-import { backdropOf, getRatings } from "@/lib/ratings";
+import { backdropOf, getRatings, hasRatings, rankScore } from "@/lib/ratings";
 import { cn, formatRuntime, initials } from "@/lib/format";
 import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
 import { recordClick } from "@/lib/clicks";
@@ -165,7 +165,7 @@ function MediaModal({
     return films
       .filter((f) => f.slug !== film.slug)
       .map((f) => ({ f, overlap: f.genres.filter((g) => film.genres.includes(g)).length }))
-      .sort((a, b) => b.overlap - a.overlap || (b.f.ratings?.imdb ?? b.f.rating) - (a.f.ratings?.imdb ?? a.f.rating))
+      .sort((a, b) => b.overlap - a.overlap || rankScore(b.f) - rankScore(a.f))
       .slice(0, 12)
       .map((x) => x.f);
   }, [film, films]);
@@ -203,7 +203,6 @@ function MediaModal({
     );
   }
 
-  const ratings = getRatings(film);
   const isSeries = film.contentKind === "series";
   const inList = hydrated && has(film.slug);
   const cast: CastMember[] = film.castDetails?.length ? film.castDetails : film.cast.map((name) => ({ name }));
@@ -294,8 +293,12 @@ function MediaModal({
                 ))}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 [text-shadow:0_2px_10px_rgba(0,0,0,0.8)]">
-                <RatingChips film={film} />
-                <span aria-hidden className="text-white/40">•</span>
+                {hasRatings(getRatings(film)) ? (
+                  <>
+                    <RatingChips film={film} />
+                    <span aria-hidden className="text-white/40">•</span>
+                  </>
+                ) : null}
                 <span className="text-[13px] font-semibold text-white">{film.year}</span>
                 <span aria-hidden className="text-white/40">•</span>
                 <span className="text-[13px] font-semibold text-white">
