@@ -24,15 +24,6 @@
   --ease-glide: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-@keyframes img-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes hero-line {
   from {
     transform: scaleX(0);
@@ -89,6 +80,39 @@
   }
 }
 
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Clicked poster tile lifts upward as its details sheet rises. */
+@keyframes tile-rise {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-16px) scale(1.05);
+  }
+  100% {
+    transform: translateY(-6px) scale(1.02);
+  }
+}
+
+@keyframes row-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* Modal entrance: fade + rise + slight overshoot settle. */
 @keyframes modal-in {
   from {
@@ -119,8 +143,8 @@
      Tailwind transition utilities in components still win (later layer). */
   a,
   button {
-    transition-property: color, background-color, border-color, opacity, transform, scale, box-shadow;
-    transition-duration: 150ms;
+    transition-property: color, background-color, border-color, opacity, box-shadow;
+    transition-duration: 140ms;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
 
@@ -137,10 +161,6 @@
   button:active:not(:disabled),
   [role="button"]:active {
     scale: 0.97;
-  }
-
-  img {
-    transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.45s ease-out;
   }
 
   html {
@@ -210,7 +230,6 @@
 
   img {
     user-select: none;
-    animation: img-in 0.5s ease-out both;
   }
 
   video::cue {
@@ -252,8 +271,8 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.28),
       inset 0 -1px 0 rgba(0, 0, 0, 0.35),
       0 14px 36px -14px rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
   }
 
   .eyebrow {
@@ -277,7 +296,9 @@
     mask-image: linear-gradient(#000 50%, transparent 100%);
   }
 
-  /* Fixed blurred hero gradient that stays behind the rows while scrolling. */
+  /* Fixed blurred hero gradient that stays behind the rows while scrolling.
+     A tiny (14%) artwork tile scaled past the viewport keeps the raster
+     buffer minimal; no persistent will-change layer needed. */
   .ambient-art {
     position: absolute;
     left: 43%;
@@ -288,11 +309,11 @@
     background-size: cover;
     filter: blur(0.75vmax) saturate(1.55) brightness(0.42);
     transform: scale(10);
-    will-change: transform, opacity;
+    pointer-events: none;
   }
 
   .ambient-in {
-    animation: ambient-in 1.2s ease both;
+    animation: ambient-in 1s ease both;
   }
 
   .ambient-veil {
@@ -415,6 +436,105 @@
     border-radius: 50%;
     background: var(--color-bone);
   }
+
+  /* Homepage / detail sections: underlined heading (ShuttleTV-style). */
+  .section-title {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 7px;
+  }
+
+  .section-title::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.12));
+  }
+}
+
+/* Top-edge progressive blur + fade as content scrolls toward the header. */
+.scroll-blur {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 150px;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.scroll-blur.is-active {
+  opacity: 1;
+}
+
+.scroll-blur-layer,
+.scroll-blur-fade {
+  position: absolute;
+  inset: 0;
+}
+
+.scroll-blur-a {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 24%, transparent 56%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 24%, transparent 56%);
+}
+
+.scroll-blur-b {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 14%, #000 42%, #000 62%, transparent 96%);
+  mask-image: linear-gradient(to bottom, transparent 14%, #000 42%, #000 62%, transparent 96%);
+}
+
+.scroll-blur-fade {
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.26) 42%, transparent 100%);
+}
+
+html.has-modal .scroll-blur,
+html.player-open .scroll-blur {
+  opacity: 0 !important;
+}
+
+html.has-modal .snow-canvas,
+html.player-open .snow-canvas {
+  display: none;
+}
+
+/* ShuttleTV-style page push-back while a details sheet is open: the page
+   recedes around the current viewport centre (origin set from scrollY). */
+#app-shell {
+  min-height: 100vh;
+  transform-origin: 50% var(--push-origin, 50vh);
+  transition: transform 0.44s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.44s ease;
+}
+
+html.has-modal #app-shell {
+  transform: scale(0.94);
+  opacity: 0.5;
+}
+
+.modal-backdrop-in {
+  animation: backdrop-in 0.28s ease both;
+}
+
+.source-sheet {
+  animation: modal-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.row-swap {
+  animation: row-swap 0.26s ease-out both;
+}
+
+.tile-rise {
+  position: relative;
+  z-index: 3;
+  animation: tile-rise 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @layer utilities {

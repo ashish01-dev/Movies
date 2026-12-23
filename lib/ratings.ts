@@ -27,10 +27,10 @@ export function hasRatings(ratings: Ratings): boolean {
 
 export function backdropOf(film: Film): string {
   const src = film.backdrop ?? film.poster;
-  // Always request TMDB's original file (any cached size segment — w500
-  // posters included when no backdrop exists) so fullscreen surfaces get
-  // maximum detail; the image optimizer then serves the right pixel size.
-  return src.includes("image.tmdb.org") ? src.replace(/\/(w\d+|original)\//, "/original/") : src;
+  // Use TMDB's w1280 backdrop (already the size on every Film) — the image
+  // optimizer serves the exact pixel width per device. Avoids fetching
+  // multi-megabyte originals through the optimizer on first paint.
+  return src.includes("image.tmdb.org") ? src.replace(/\/t\/p\/original\//, "/t/p/w1280/") : src;
 }
 
 export function metaColor(score: number): string {

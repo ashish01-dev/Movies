@@ -10,6 +10,7 @@ import { Reveal } from "@/components/media/reveal";
 import { PersonAvatar } from "@/components/media/person-avatar";
 import { RatingChips, RatingsPanel } from "@/components/media/rating-chip";
 import { Spoiler } from "@/components/media/spoiler";
+import { WatchProviders } from "@/components/media/watch-providers";
 import { getFilm, getFilms, getRelated } from "@/lib/server/catalog";
 import { backdropOf, getRatings, hasRatings } from "@/lib/ratings";
 import { formatRuntime, initials } from "@/lib/format";
@@ -218,9 +219,11 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
 
             {isSeries ? <EpisodePicker film={film} /> : null}
 
+            <WatchProviders film={film} className="mt-10 max-w-2xl border-t border-white/10 pt-7" />
+
             {hasRatings(ratings) ? (
               <section aria-label="Ratings" className="mt-10 max-w-2xl">
-                <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Ratings</h2>
+                <h2 className="section-title text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Ratings</h2>
                 <div className="mt-4">
                   <RatingsPanel film={film} />
                 </div>
@@ -267,7 +270,7 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
       {/* Cast — circular avatars, Shuttle-style */}
       <Reveal>
       <section className="shell relative mt-20" aria-label="Cast">
-        <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">
+        <h2 className="section-title text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">
           {cast.length > 0 ? "Top cast" : "Made without dialogue"}
         </h2>
 
@@ -328,7 +331,7 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
       {film.reviews && film.reviews.length > 0 ? (
         <Reveal>
         <section className="shell mt-20" aria-label="Reviews">
-          <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Reviews</h2>
+          <h2 className="section-title text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Reviews</h2>
           <div className="mt-6 grid gap-3.5 md:grid-cols-3">
             {film.reviews.map((review) => (
               <figure
@@ -360,7 +363,7 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
       {/* FAQ — native details, zero canvas/JS cost */}
       <Reveal>
       <section className="shell mt-20" aria-label="Good to know">
-        <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Before you press play</h2>
+        <h2 className="section-title text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">Before you press play</h2>
         <div className="mt-6 max-w-3xl">
           {faqs.map((faq, i) => (
             <details key={faq.q} className="group border-t border-white/10 last:border-b" open={i === 0}>

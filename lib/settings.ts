@@ -33,8 +33,10 @@ export interface Settings {
 export const HOME_SECTIONS: Array<{ id: string; label: string }> = [
   { id: "continue", label: "Continue Watching" },
   { id: "newly-released", label: "Newly Released" },
+  { id: "new-episodes", label: "New Episodes" },
   { id: "trending-movies", label: "Trending Movies" },
   { id: "top10", label: "Top 10 on Amovies" },
+  { id: "platforms", label: "Top 10 on Streaming" },
   { id: "trending-series", label: "Trending Series" },
   { id: "upcoming", label: "Upcoming Seasons" },
   { id: "certified", label: "Certified Fresh" },

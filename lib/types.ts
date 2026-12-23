@@ -45,6 +45,43 @@ export interface ReviewQuote {
   score?: string;
 }
 
+/** One streaming service a title is available on (TMDB watch/providers). */
+export interface WatchProviderRef {
+  id: number;
+  name: string;
+  /** TMDB provider logo (already a full image URL). */
+  logo?: string;
+}
+
+/** Where to watch a title, grouped by offer type for one region. */
+export interface WatchProviders {
+  region?: string;
+  link?: string;
+  flatrate?: WatchProviderRef[];
+  free?: WatchProviderRef[];
+  ads?: WatchProviderRef[];
+  rent?: WatchProviderRef[];
+  buy?: WatchProviderRef[];
+}
+
+/** A freshly aired episode for the homepage "New episodes" row. */
+export interface NewEpisodeRelease {
+  film: Film;
+  season: number;
+  episode: number;
+  episodeName: string;
+  airDate?: string;
+  still?: string;
+}
+
+/** One streaming platform tab on the homepage (Top 10 on Disney+ etc.). */
+export interface PlatformRow {
+  id: number;
+  name: string;
+  tint: string;
+  films: Film[];
+}
+
 export type ContentKind = "movie" | "series";
 
 export interface Film {
@@ -76,6 +113,8 @@ export interface Film {
   ratings?: Ratings;
   /** IMDb id (tt…) from TMDB external_ids — used to fetch real IMDb scores. */
   imdbId?: string;
+  /** Streaming availability from TMDB watch/providers (US region preferred). */
+  providers?: WatchProviders;
   castDetails?: CastMember[];
   writers?: string[];
   country?: string;

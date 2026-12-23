@@ -199,7 +199,7 @@ export function BrowseGrid({ films }: { films: Film[] }) {
           <span className="grid h-12 w-12 place-items-center rounded-[10px] border border-white/10 bg-white/[0.03]">
             <Bookmark size={18} className="text-neutral-300" />
           </span>
-          <h2 className="mt-5 text-2xl font-semibold text-white">
+          <h2 className="section-title mt-5 text-2xl font-semibold text-white">
             {tab === "list" ? "Your list is empty" : "Nothing matches those filters"}
           </h2>
           <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-neutral-400">

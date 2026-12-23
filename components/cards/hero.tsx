@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Check, ChevronLeft, ChevronRight, Info, Play, Plus, Rocket, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMyList } from "@/components/auth/my-list-provider";
 import { AmbientBackdrop } from "@/components/layout/ambient-backdrop";
 import { usePlayer } from "@/components/player/player-overlay";
@@ -29,17 +29,41 @@ function heroBackdrop(film: Film): string {
 export function Hero({ films }: { films: Film[]; volume?: string }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [tabHidden, setTabHidden] = useState(false);
   const [noticeOff, setNoticeOff] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
   const { has, toggle, hydrated } = useMyList();
   const { openPlayer } = usePlayer();
   const film = films[index] ?? films[0];
+  const held = paused || !inView || tabHidden;
+
+  // Pause rotation + progress bar whenever the hero is scrolled out of view
+  // or the tab is hidden — no timers or CSS animations ticking offscreen.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry?.isIntersecting ?? true),
+      { threshold: 0.08 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
-    if (paused || films.length <= 1) return;
+    const onVisibility = () => setTabHidden(document.hidden);
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
+    if (held || films.length <= 1) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setTimeout(() => setIndex((c) => (c + 1) % films.length), AUTO_ADVANCE_MS);
     return () => window.clearTimeout(timer);
-  }, [index, paused, films.length]);
+  }, [index, held, films.length]);
 
   useEffect(() => {
     if (index >= films.length && films.length > 0) setIndex(0);
@@ -81,6 +105,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
     <>
       <AmbientBackdrop src={heroBackdrop(film)} />
       <section
+        ref={sectionRef}
         className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
@@ -230,11 +255,11 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
                 >
                   {active ? (
                     <span
-                      key={`${film.slug}-${paused}`}
+                      key={`${film.slug}-${held}`}
                       className="absolute inset-y-0 left-0 origin-left bg-white"
                       style={{
                         animation: `hero-line ${AUTO_ADVANCE_MS}ms linear forwards`,
-                        animationPlayState: paused ? "paused" : "running",
+                        animationPlayState: held ? "paused" : "running",
                         width: "100%",
                       }}
                     />

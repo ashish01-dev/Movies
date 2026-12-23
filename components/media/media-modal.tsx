@@ -22,6 +22,7 @@ import { useMyList } from "@/components/auth/my-list-provider";
 import { usePlayer } from "@/components/player/player-overlay";
 import { RatingChips } from "@/components/media/rating-chip";
 import { Spoiler } from "@/components/media/spoiler";
+import { WatchProviders } from "@/components/media/watch-providers";
 import { toast } from "@/lib/toast";
 import { backdropOf, getRatings, hasRatings, rankScore } from "@/lib/ratings";
 import { cn, formatRuntime, initials } from "@/lib/format";
@@ -81,6 +82,20 @@ export function MediaModalProvider({ films, children }: { films: Film[]; childre
     }, 210);
   }, []);
 
+  // Push the page shell back while the details sheet is open. The scale
+  // origin is pinned to the current viewport centre (in document pixels) so
+  // the recede always hugs what the viewer is looking at, even mid-scroll.
+  useEffect(() => {
+    if (!slug || closing) return;
+    const root = document.documentElement;
+    root.style.setProperty("--push-origin", `${Math.round(window.scrollY + window.innerHeight / 2)}px`);
+    root.classList.add("has-modal");
+    return () => {
+      root.classList.remove("has-modal");
+      root.style.removeProperty("--push-origin");
+    };
+  }, [slug, closing]);
+
   const value = useMemo(() => ({ open }), [open]);
 
   return (
@@ -137,6 +152,9 @@ function MediaModal({
           logo: fetched.logo ?? filmFromList.logo,
           castDetails: fetched.castDetails?.length ? fetched.castDetails : filmFromList.castDetails,
           cast: fetched.cast?.length ? fetched.cast : filmFromList.cast,
+          ratings: fetched.ratings ?? filmFromList.ratings,
+          imdbId: fetched.imdbId ?? filmFromList.imdbId,
+          providers: fetched.providers ?? filmFromList.providers,
         }
       : filmFromList
     : fetched?.slug === slug
@@ -383,6 +401,8 @@ function MediaModal({
               <p className="mt-3 text-[12.5px] text-neutral-500">Directed by {film.director}</p>
             ) : null}
 
+            <WatchProviders film={film} compact className="mt-6" />
+
             {isSeries ? (
               <EpisodePicker
                 film={film}
@@ -396,7 +416,7 @@ function MediaModal({
             {cast.length > 0 ? (
               <section className="mt-7" aria-label="Cast">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[18px] font-semibold text-white sm:text-[20px]">Cast</h3>
+                  <h3 className="section-title text-[18px] font-semibold text-white sm:text-[20px]">Cast</h3>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -497,7 +517,7 @@ function MediaModal({
             ) : null}
 
             <section className="mt-10" aria-label="More like this">
-              <h3 className="text-[20px] font-semibold text-white">More like this</h3>
+              <h3 className="section-title text-[20px] font-semibold text-white">More like this</h3>
               <div className="mt-5 grid grid-cols-3 gap-x-2.5 gap-y-6 sm:grid-cols-4 sm:gap-3.5 lg:grid-cols-6">
                 {related.slice(0, 12).map((rel) => (
                   <FilmCard key={rel.slug} film={rel} />

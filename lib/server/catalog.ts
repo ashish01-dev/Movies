@@ -15,17 +15,20 @@ const logoCache = new Map<string, string | undefined>();
  */
 export async function withLogos(films: Film[]): Promise<Film[]> {
   const targets = films.filter((f) => !f.logo && f.slug.startsWith("tmdb-") && !logoCache.has(f.slug));
-  // Small batches: firing ~60 logo requests at once gets some dropped by
-  // TMDB/edge limits on cold Worker isolates — batches land reliably.
-  for (let i = 0; i < targets.length; i += 20) {
-    await Promise.all(
-      targets.slice(i, i + 20).map(async (film) => {
-        const parsed = parseTmdbSlug(film.slug);
-        const logo = parsed ? await getTitleLogo(parsed.kind, parsed.id).catch(() => undefined) : undefined;
-        logoCache.set(film.slug, logo);
-      }),
-    );
-  }
+  // Bounded concurrency: logo requests stream without a barrier between
+  // batches, and per-title memoisation prevents duplicate TMDB hits.
+  let next = 0;
+  const workers = Array.from({ length: Math.min(10, targets.length) }, async () => {
+    while (true) {
+      const index = next++;
+      if (index >= targets.length) return;
+      const film = targets[index];
+      const parsed = parseTmdbSlug(film.slug);
+      const logo = parsed ? await getTitleLogo(parsed.kind, parsed.id).catch(() => undefined) : undefined;
+      logoCache.set(film.slug, logo);
+    }
+  });
+  await Promise.all(workers);
   return films.map((f) => {
     if (f.logo) return f;
     const logo = logoCache.get(f.slug);
@@ -57,10 +60,14 @@ const RELEASE_TTL_MS = 15 * 60 * 1000;
 async function loadCatalog(): Promise<Film[] | null> {
   if (!hasTmdbCredentials()) return null;
   try {
-    const tmdbFilms = await getTmdbCatalog();
+    // Main catalog + real ratings for the open-cinema shorts run together;
+    // getTmdbCatalog already attaches official logos to every TMDB title.
+    const [tmdbFilms, shorts] = await Promise.all([
+      getTmdbCatalog(),
+      attachExternalRatings(SHORTS).catch(() => SHORTS),
+    ]);
     if (tmdbFilms.length === 0) return null;
-    const shorts = await attachExternalRatings(SHORTS).catch(() => SHORTS);
-    return [...(await withLogos(tmdbFilms)), ...shorts];
+    return [...tmdbFilms, ...shorts];
   } catch (error) {
     console.error("[catalog] TMDB fetch failed, using demo catalog:", error);
     return null;
@@ -113,9 +120,10 @@ let heroPromise: Promise<Film[]> | null = null;
 
 async function loadHero(): Promise<Film[] | null> {
   try {
+    // getLatestTmdbHero already resolves official logos + real ratings.
     const latest = await getLatestTmdbHero(6);
     if (latest.length === 0) return null;
-    return withLogos(latest);
+    return latest;
   } catch {
     return null;
   }

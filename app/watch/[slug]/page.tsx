@@ -24,10 +24,10 @@ export default async function WatchPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ s?: string; e?: string }>;
+  searchParams: Promise<{ s?: string; e?: string; src?: string }>;
 }) {
   const { slug } = await params;
-  const { s, e } = await searchParams;
+  const { s, e, src } = await searchParams;
   const [films, film] = await Promise.all([getFilms(), getFilm(slug)]);
   if (!film) notFound();
 
@@ -42,7 +42,7 @@ export default async function WatchPage({
   // TMDB titles stream through VidRift; everything else (open-cinema
   // shorts with real files) keeps the built-in player shell.
   if (/^tmdb-(movie|series)-\d+$/.test(film.slug)) {
-    return <VidriftPlayer film={film} next={next} season={season} episode={episode} />;
+    return <VidriftPlayer film={film} next={next} season={season} episode={episode} initialSource={src} />;
   }
 
   return <PlayerShell film={film} next={next} />;

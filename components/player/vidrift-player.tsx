@@ -9,6 +9,13 @@ import { clearProgress, getProgress, saveProgress } from "@/lib/progress";
 import { markWatched } from "@/lib/watched";
 import { loadSettings } from "@/lib/settings";
 import { backdropOf } from "@/lib/ratings";
+import {
+  DEFAULT_EMBED_SOURCE,
+  EMBED_SOURCES,
+  buildEmbedUrl,
+  isEmbedSourceId,
+  type EmbedSourceId,
+} from "@/lib/embeds";
 import type { Film } from "@/lib/types";
 
 const EMBED_ORIGIN = "https://embed.vidrift.net";
@@ -45,6 +52,7 @@ export function VidriftFrame({
   film,
   season = 1,
   episode = 1,
+  source = DEFAULT_EMBED_SOURCE,
   onExit,
   onEpisode,
   updateUrl = false,
@@ -52,6 +60,7 @@ export function VidriftFrame({
   film: Film;
   season?: number;
   episode?: number;
+  source?: EmbedSourceId;
   onExit?: () => void;
   onEpisode?: (season: number, episode: number) => void;
   updateUrl?: boolean;
@@ -73,38 +82,22 @@ export function VidriftFrame({
   useEffect(() => {
     if (!parsed) return;
     const settings = loadSettings();
-    const base =
-      parsed.kind === "movie"
-        ? `${EMBED_ORIGIN}/embed/movie/${parsed.id}`
-        : `${EMBED_ORIGIN}/embed/tv/${parsed.id}/${season}/${episode}`;
-    const accentHex = settings.accent.replace("#", "");
-    const params = new URLSearchParams({
-      brand: "Amovies",
-      brandColor: /^[0-9a-fA-F]{6}$/.test(accentHex) ? accentHex : "38bdf8",
-      title: film.title,
-      exit: "1",
-      showTitle: "1",
-      download: "1",
-      caps: "0",
-      font: "Manrope",
+    const subCode = settings.subtitlesEnabled ? SUB_CODES[settings.subtitleLang] : undefined;
+    const url = buildEmbedUrl(source, film, season, episode, {
+      accentHex: settings.accent.replace("#", ""),
+      brandLogo: `${window.location.origin}/icon.svg`,
+      autoNext: settings.autoNext,
+      subCode,
+      prioritizeServer: settings.prioritizeServer,
+      poster: film.backdrop,
     });
-    // "Prefer fastest server" setting: try Vela first (the player still
-    // fails over to its other sources automatically when it's down).
-    if (settings.prioritizeServer) params.set("provider", "vela");
-    if (film.backdrop) params.set("poster", film.backdrop);
-    params.set("brandLogo", `${window.location.origin}/icon.svg`);
-    params.set("watermark", "1");
-    if (!settings.autoNext) params.set("autonext", "0");
-    if (settings.subtitlesEnabled) {
-      const code = SUB_CODES[settings.subtitleLang];
-      if (code) params.set("sub", code);
-    }
-    setEmbedUrl(`${base}?${params.toString()}`);
-  }, [parsed, film.title, film.backdrop, season, episode]);
+    setLoaded(false);
+    setEmbedUrl(url);
+  }, [source, parsed, film, season, episode]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== EMBED_ORIGIN) return;
+      if (source !== DEFAULT_EMBED_SOURCE || e.origin !== EMBED_ORIGIN) return;
       const data = e.data as {
         type?: string;
         currentTime?: number;
@@ -132,10 +125,11 @@ export function VidriftFrame({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [film.slug, router, onExit, onEpisode, updateUrl]);
+  }, [film.slug, router, onExit, onEpisode, updateUrl, source]);
 
   const onFrameLoad = () => {
     setLoaded(true);
+    if (source !== DEFAULT_EMBED_SOURCE) return;
     const win = iframeRef.current?.contentWindow;
     if (!win) return;
     const saved = getProgress(film.slug);
@@ -166,7 +160,7 @@ export function VidriftFrame({
           className={`absolute inset-0 h-full w-full border-0 transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
           allowFullScreen
-          referrerPolicy="no-referrer"
+          referrerPolicy={source === DEFAULT_EMBED_SOURCE ? "no-referrer" : undefined}
           onLoad={onFrameLoad}
         />
       ) : null}
@@ -189,32 +183,85 @@ export function VidriftPlayer({
   season = 1,
   episode = 1,
   next,
+  initialSource,
 }: {
   film: Film;
   season?: number;
   episode?: number;
   next: NextTitle | null;
+  initialSource?: string;
 }) {
   const [ep, setEp] = useState({ season, episode });
+  const [source, setSource] = useState<EmbedSourceId>(() =>
+    isEmbedSourceId(initialSource) ? initialSource : DEFAULT_EMBED_SOURCE,
+  );
   const parsed = parseTmdbSlug(film.slug);
   if (!parsed) return null;
   const isSeries = parsed.kind === "series";
+
+  const pickSource = (nextSource: EmbedSourceId) => {
+    setSource(nextSource);
+    try {
+      const url = new URL(window.location.href);
+      if (nextSource === DEFAULT_EMBED_SOURCE) url.searchParams.delete("src");
+      else url.searchParams.set("src", nextSource);
+      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    } catch {
+      // ignore URL sync failures
+    }
+  };
 
   return (
     <main className="min-h-[100svh] bg-black pb-16 text-white">
       <div className="mx-auto w-full max-w-[1500px] lg:px-6 lg:pt-20">
         <div className="relative aspect-video max-h-[calc(100dvh-64px)] w-full overflow-hidden bg-[#0a0a0a] ring-1 ring-white/10 lg:rounded-2xl">
-          <VidriftFrame film={film} season={season} episode={episode} updateUrl onEpisode={(s, e) => setEp({ season: s, episode: e })} />
+          <VidriftFrame
+            film={film}
+            season={ep.season}
+            episode={ep.episode}
+            source={source}
+            updateUrl
+            onEpisode={(s, e) => setEp({ season: s, episode: e })}
+          />
         </div>
       </div>
 
       <div className="mx-auto w-full max-w-[1100px] px-5 pt-6">
-        <Link
-          href={`/film/${film.slug}`}
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-neutral-400 transition hover:text-white"
-        >
-          <ArrowLeft size={14} /> Back to details
-        </Link>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <Link
+            href={`/film/${film.slug}`}
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-neutral-400 transition hover:text-white"
+          >
+            <ArrowLeft size={14} /> Back to details
+          </Link>
+          <div
+            className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-white/10 bg-white/[0.04] p-1"
+            role="tablist"
+            aria-label="Embed source"
+          >
+            <span className="pl-2.5 pr-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
+              Source
+            </span>
+            {EMBED_SOURCES.map((item) => {
+              const active = item.id === source;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => pickSource(item.id)}
+                  title={item.hint}
+                  className={`h-8 shrink-0 rounded-full px-3.5 text-[12.5px] font-semibold transition duration-200 active:scale-[0.96] ${
+                    active ? "bg-white text-black" : "text-white/65 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {item.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <h1 className="sr-only">{film.title}</h1>
         {film.logo ? (
           <div className="relative mt-3 h-11 w-[min(420px,80vw)]" aria-hidden>

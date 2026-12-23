@@ -60,7 +60,7 @@ export function RankedRow({ films, title }: { films: Film[]; eyebrow?: string; t
   return (
     <section className="group/row overflow-x-clip">
       <div className="shell">
-        <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">{title}</h2>
+        <h2 className="section-title text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">{title}</h2>
       </div>
 
       <div className="relative mx-auto mt-2 max-w-[1600px]">

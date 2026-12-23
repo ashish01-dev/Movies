@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Check, Play, Plus, Star } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useMyList } from "@/components/auth/my-list-provider";
 import { useMediaModal } from "@/components/media/media-modal";
 import { toast } from "@/lib/toast";
@@ -43,6 +44,17 @@ export function FilmCard({
   };
   const { has, toggle, hydrated } = useMyList();
   const { open } = useMediaModal();
+  const [rising, setRising] = useState(false);
+  const riseTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(riseTimer.current), []);
+  const openDetails = () => {
+    // ShuttleTV-style: the clicked tile lifts upward as the sheet rises
+    // and the page shell recedes behind it.
+    setRising(true);
+    window.clearTimeout(riseTimer.current);
+    riseTimer.current = window.setTimeout(() => setRising(false), 520);
+    open(film.slug);
+  };
   const isSeries = film.contentKind === "series";
   const inList = hydrated && has(film.slug);
   const imdb = film.ratings?.imdb;
@@ -57,10 +69,10 @@ export function FilmCard({
   };
 
   return (
-    <div className={cn("group relative", className)}>
+    <div className={cn("group relative", rising && "tile-rise", className)}>
       <button
         type="button"
-        onClick={() => open(film.slug)}
+        onClick={openDetails}
         aria-label={`${film.title}, ${film.year}. View details`}
         className="block w-full cursor-pointer text-left"
       >

@@ -4,7 +4,7 @@ import { Hero } from "@/components/cards/hero";
 import { LandscapeCard } from "@/components/cards/landscape-card";
 import { RankedRow } from "@/components/cards/ranked-row";
 import { ScrollRow } from "@/components/cards/scroll-row";
-import { getFilms, withLogos } from "@/lib/server/catalog";
+import { getFilms } from "@/lib/server/catalog";
 import { rankScore } from "@/lib/ratings";
 import type { Film } from "@/lib/types";
 
@@ -15,7 +15,7 @@ const UPCOMING_PILLS = ["In 2 days", "In 3 days", "Next week", "In 5 days", "Com
  * genre pill rail, then the usual poster rows for that kind of title.
  */
 export async function CatalogLanding({ kind }: { kind: "movie" | "series" }) {
-  const films = await withLogos(await getFilms());
+  const films = await getFilms();
   const isSeries = kind === "series";
   const pool = films.filter((f) => (f.contentKind === "series") === isSeries && f.collection !== "Open Cinema");
   const byTmdb = [...pool].sort((a, b) => (b.ratings?.tmdb ?? 0) - (a.ratings?.tmdb ?? 0));

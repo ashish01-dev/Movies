@@ -16,7 +16,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://image.tmdb.org",
       "media-src 'self' blob: data: https://archive.org https://*.archive.org",
-      "frame-src https://embed.vidrift.net",
+      "frame-src https://embed.vidrift.net https://cinesrc.st https://vidfast.pro https://vidlink.pro https://embedwave.cc https://www.2embed.cc https://vidsrc.me https://*.vidsrc.me",
       "connect-src 'self' https://api.themoviedb.org https://image.tmdb.org",
       "font-src 'self' data:",
       "worker-src 'self' blob:",

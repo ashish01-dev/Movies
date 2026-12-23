@@ -6,6 +6,7 @@ import "./globals.css";
 import { Providers } from "@/components/layout/providers";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { ScrollBlur } from "@/components/layout/scroll-blur";
 import { Snowfall } from "@/components/ui/snowfall";
 import { getFilms } from "@/lib/server/catalog";
 import type { SearchItem } from "@/lib/types";
@@ -68,8 +69,7 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-async function buildSearchIndex(): Promise<SearchItem[]> {
-  const catalog = await getFilms();
+function toSearchIndex(catalog: Awaited<ReturnType<typeof getFilms>>): SearchItem[] {
   return catalog.map((film) => ({
     slug: film.slug,
     title: film.title,
@@ -90,15 +90,21 @@ export default async function RootLayout({
 }>) {
   preconnect("https://image.tmdb.org");
   preconnect("https://embed.vidrift.net");
-  const [searchIndex, catalog] = await Promise.all([buildSearchIndex(), getFilms()]);
+  preconnect("https://cinesrc.st");
+  // One catalog read for both the client search index and the modal store.
+  const catalog = await getFilms();
+  const searchIndex = toSearchIndex(catalog);
   return (
     <html lang="en" data-scroll-behavior="smooth" data-theme="dark" className={`${satoshi.variable} ${jakarta.variable} ${manrope.variable} dark`}>
       <body className="min-h-screen bg-void font-sans text-bone antialiased">
         <Providers films={searchIndex} catalog={catalog}>
           <SiteHeader />
+          <div id="app-shell">
+            <main>{children}</main>
+            <SiteFooter />
+          </div>
           <Snowfall />
-          <main>{children}</main>
-          <SiteFooter />
+          <ScrollBlur />
         </Providers>
       </body>
     </html>

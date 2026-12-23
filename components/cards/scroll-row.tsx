@@ -50,7 +50,7 @@ export function ScrollRow({
   return (
     <section className="group/row overflow-x-clip" aria-label={title}>
       <div className="shell flex items-baseline justify-between gap-6">
-        <h2 className="text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">{title}</h2>
+        <h2 className="section-title text-[19px] font-semibold tracking-tight text-white sm:text-[22px] lg:text-2xl">{title}</h2>
         {href ? (
           <Link
             href={href}

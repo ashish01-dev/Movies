@@ -2,17 +2,37 @@ import { ContinueWatching } from "@/components/cards/continue-watching";
 import { FilmRow } from "@/components/cards/film-row";
 import { LandscapeCard } from "@/components/cards/landscape-card";
 import { LiveHero } from "@/components/cards/live-hero";
+import { LiveNewEpisodes } from "@/components/cards/live-new-episodes";
 import { LiveNewReleases } from "@/components/cards/live-new-releases";
+import { LiveProviderRow } from "@/components/cards/live-provider-row";
+import { LiveTrendingRow } from "@/components/cards/live-trending-row";
 import { MyListRow } from "@/components/cards/my-list-row";
 import { OrderedSections } from "@/components/media/ordered-sections";
 import { RankedRow } from "@/components/cards/ranked-row";
 import { ScrollRow } from "@/components/cards/scroll-row";
 import { getFilms, getHeroFilms, getNewReleases, getTopRated } from "@/lib/server/catalog";
+import { getNewEpisodes, getPlatformRows, getTrendingSets } from "@/lib/server/tmdb";
 
 const UPCOMING_PILLS = ["In 2 days", "In 3 days", "Next week", "In 5 days", "Coming soon", "In 1 week"];
 
 export default async function HomePage() {
-  const [films, heroFilms, newlyReleased] = await Promise.all([getFilms(), getHeroFilms(), getNewReleases()]);
+  const [
+    films,
+    heroFilms,
+    newlyReleased,
+    newEpisodes,
+    trendingMovies,
+    trendingSeries,
+    providers,
+  ] = await Promise.all([
+    getFilms(),
+    getHeroFilms(),
+    getNewReleases(),
+    getNewEpisodes(10),
+    getTrendingSets("movie", 12),
+    getTrendingSets("series", 12),
+    getPlatformRows(10),
+  ]);
   const featured = heroFilms.length > 0 ? heroFilms : films.filter((f) => f.featured).slice(0, 6);
   const trending =
     films.filter((f) => f.collection === "Trending" && f.contentKind !== "series").slice(0, 12).length >= 4
@@ -33,6 +53,14 @@ export default async function HomePage() {
     .sort((a, b) => (b.ratings?.tmdb ?? b.rating) - (a.ratings?.tmdb ?? a.rating))
     .slice(0, 12);
 
+  // Live TMDB rows fall back to the catalog snapshot when the build had no
+  // TMDB credentials (Cloudflare Workers build); /api/releases fills them in.
+  const movieToday = trendingMovies.today.length > 0 ? trendingMovies.today : trending;
+  const movieWeek = trendingMovies.week.length > 0 ? trendingMovies.week : trending;
+  const seriesBase = series.slice(0, 12);
+  const seriesToday = trendingSeries.today.length > 0 ? trendingSeries.today : seriesBase;
+  const seriesWeek = trendingSeries.week.length > 0 ? trendingSeries.week : seriesBase;
+
   const sections = [
     {
       id: "continue",
@@ -45,16 +73,41 @@ export default async function HomePage() {
       node: <LiveNewReleases title="Newly released" initial={newlyReleased} href="/discover" />,
     },
     {
+      id: "new-episodes",
+      node: <LiveNewEpisodes initial={newEpisodes} />,
+    },
+    {
       id: "trending-movies",
-      node: <FilmRow title="Trending movies this week" films={trending} href="/movies" priorityCount={5} />,
+      node: (
+        <LiveTrendingRow
+          kind="movie"
+          title="Trending movies"
+          initialToday={movieToday}
+          initialWeek={movieWeek}
+          href="/movies"
+          priorityCount={5}
+        />
+      ),
     },
     {
       id: "top10",
       node: <RankedRow title="Top 10 movies on Amovies" films={topMovies} />,
     },
     {
+      id: "platforms",
+      node: <LiveProviderRow initial={providers} />,
+    },
+    {
       id: "trending-series",
-      node: <FilmRow title="Trending series this week" films={series} href="/series" />,
+      node: (
+        <LiveTrendingRow
+          kind="series"
+          title="Trending series"
+          initialToday={seriesToday}
+          initialWeek={seriesWeek}
+          href="/series"
+        />
+      ),
     },
     {
       id: "upcoming",
