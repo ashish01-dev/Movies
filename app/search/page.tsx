@@ -5,7 +5,7 @@ import { getFilms } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
   title: "Search",
-  description: "Search movies and series by title, people, or describe a mood with AI Search.",
+  description: "Search movies and series by title, or describe a mood with AI Search.",
 };
 
 export default async function SearchPage() {

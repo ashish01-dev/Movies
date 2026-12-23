@@ -56,7 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   spoilerMode: false,
   reduceMotion: false,
   seasonalTheme: "Auto",
-  snowfall: true,
+  snowfall: false,
   episodeNotifications: true,
   liquidGlass: true,
   homeLayout: HOME_SECTIONS.map((s) => ({ id: s.id, hidden: false })),

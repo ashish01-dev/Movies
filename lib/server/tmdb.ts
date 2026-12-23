@@ -6,9 +6,11 @@ import { attachExternalRatings } from "@/lib/server/ratings";
 import type {
   CastMember,
   Film,
+  FilmVideo,
   NewEpisodeRelease,
   PlatformRow,
   ReviewQuote,
+  TmdbCollection,
   WatchProviderRef,
   WatchProviders,
 } from "@/lib/types";
@@ -128,6 +130,14 @@ interface CastEntry {
   order?: number;
 }
 
+interface TmdbVideoEntry {
+  key?: string;
+  name?: string;
+  site?: string;
+  type?: string;
+  official?: boolean;
+}
+
 interface TmdbDetail {
   id: number;
   title?: string;
@@ -158,6 +168,12 @@ interface TmdbDetail {
   "watch/providers"?: TmdbWatchPayload;
   last_episode_to_air?: TmdbLastEpisode | null;
   reviews?: { results?: Array<{ author?: string; content?: string; author_details?: { rating?: number | null } }> };
+  videos?: { results?: TmdbVideoEntry[] };
+  recommendations?: { results?: TmdbListItem[] };
+  budget?: number;
+  status?: string;
+  original_language?: string;
+  belongs_to_collection?: { id?: number; name?: string } | null;
 }
 
 /* ------------------------- lightweight memo helpers ------------------------ */
@@ -323,7 +339,7 @@ function certificationOf(detail: TmdbDetail, kind: Kind): string {
 function enrich(film: Film, detail: TmdbDetail, kind: Kind): Film {
   const credits = detail.credits;
   const castEntries = [...(credits?.cast ?? [])].sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
-  const castDetails: CastMember[] = castEntries.slice(0, 10).map((c) => ({
+  const castDetails: CastMember[] = castEntries.slice(0, 12).map((c) => ({
     name: c.name,
     character: c.character || undefined,
     photo: c.profile_path ? `${IMG}/w185${c.profile_path}` : undefined,
@@ -353,6 +369,30 @@ function enrich(film: Film, detail: TmdbDetail, kind: Kind): Film {
   })).filter((r) => r.quote.length > 20);
 
   const tmdbVote = detail.vote_average ?? film.ratings?.tmdb;
+  const releaseIso = detail.release_date ?? detail.first_air_date ?? undefined;
+
+  const videos: FilmVideo[] = (detail.videos?.results ?? [])
+    .filter((v): v is Required<Pick<TmdbVideoEntry, "key">> & TmdbVideoEntry => Boolean(v.key) && v.site === "YouTube")
+    .map((v) => ({
+      key: v.key,
+      name: v.name || v.type || "Trailer",
+      type: v.type || "Trailer",
+      official: Boolean(v.official),
+    }))
+    .slice(0, 12);
+
+  const recommendations: Film[] = (detail.recommendations?.results ?? [])
+    .filter((item) => Boolean(item.poster_path || item.backdrop_path))
+    .map((item) => basicFilm(item, kind))
+    .slice(0, 18);
+
+  const collection: TmdbCollection | undefined = detail.belongs_to_collection?.id
+    ? {
+        id: detail.belongs_to_collection.id,
+        name: detail.belongs_to_collection.name ?? "Collection",
+        parts: [],
+      }
+    : undefined;
 
   return {
     ...film,
@@ -386,6 +426,17 @@ function enrich(film: Film, detail: TmdbDetail, kind: Kind): Film {
         : undefined,
     reviews: reviews.length ? reviews : undefined,
     providers: mapWatchProviders(detail["watch/providers"]) ?? film.providers,
+    videos: videos.length ? videos : film.videos,
+    recommendations: recommendations.length ? recommendations : film.recommendations,
+    releaseDateIso: releaseIso ?? film.releaseDateIso,
+    budget: detail.budget && detail.budget > 0 ? detail.budget : film.budget,
+    productionCompanies: detail.production_companies?.length
+      ? detail.production_companies.map((c) => c.name).filter(Boolean)
+      : film.productionCompanies,
+    networks: detail.networks?.length ? detail.networks.map((n) => n.name).filter(Boolean) : film.networks,
+    status: detail.status ?? film.status,
+    languageCode: detail.original_language ?? film.languageCode,
+    tmdbCollection: collection ?? film.tmdbCollection,
   };
 }
 
@@ -409,17 +460,23 @@ export async function discoverByGenres(kind: Kind, genreIds: number[]): Promise<
 
 const DETAIL_TTL_MS = 30 * 60 * 1000;
 
-async function fetchDetail(kind: Kind, id: number, withReviews: boolean): Promise<TmdbDetail> {
+async function fetchDetail(
+  kind: Kind,
+  id: number,
+  opts: { withReviews?: boolean; withExtras?: boolean } = {},
+): Promise<TmdbDetail> {
   // TMDB rejects append params that don't apply to the media type
   // (movies: release_dates, TV: content_ratings) — send only valid ones.
   // Note: our internal kind is "series" but TMDB's endpoint segment is "tv".
   const segment = kind === "movie" ? "movie" : "tv";
-  const base =
+  let append =
     kind === "movie"
       ? "credits,release_dates,external_ids,watch/providers"
       : "credits,content_ratings,external_ids,watch/providers";
-  const append = withReviews ? `${base},reviews` : base;
-  return memo(`detail:${kind}:${id}:${withReviews ? 1 : 0}`, DETAIL_TTL_MS, () =>
+  if (opts.withExtras) append += ",videos,recommendations";
+  if (opts.withReviews) append += ",reviews";
+  const key = `detail:${kind}:${id}:${opts.withReviews ? 1 : 0}:${opts.withExtras ? 1 : 0}`;
+  return memo(key, DETAIL_TTL_MS, () =>
     tmdbFetch(`/${segment}/${id}?language=en-US&append_to_response=${append}`) as Promise<TmdbDetail>,
   );
 }
@@ -428,7 +485,7 @@ async function enrichMany(entries: Array<{ film: Film; kind: Kind; id: number }>
   return runPool(
     entries.map((entry) => async () => {
       try {
-        const detail = await fetchDetail(entry.kind, entry.id, false);
+        const detail = await fetchDetail(entry.kind, entry.id);
         return enrich(entry.film, detail, entry.kind);
       } catch {
         return entry.film;
@@ -483,13 +540,17 @@ export async function getTmdbCatalog(): Promise<Film[]> {
   // memoised per isolate, so heroes/modals/details never pay twice.
   const logoPromise = runPool(
     entries.map(
-      (entry) => () => getTitleLogo(entry.kind, entry.id).catch(() => undefined),
+      (entry) => () => getTitleLogoArt(entry.kind, entry.id).catch(() => undefined),
     ),
     12,
   );
   const [enriched, logos] = await Promise.all([enrichMany(entries), logoPromise]);
   enriched.forEach((film, i) => {
-    if (logos[i]) film.logo = logos[i];
+    const art = logos[i];
+    if (art) {
+      film.logo = art.url;
+      film.logoRatio = art.ratio;
+    }
     if (featuredSlugs.has(film.slug)) film.featured = true;
   });
 
@@ -547,15 +608,69 @@ export async function getLatestTmdbHero(limit = 6): Promise<Film[]> {
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, limit);
   const logoPromise = runPool(
-    picked.map((entry) => () => getTitleLogo(entry.kind, entry.id).catch(() => undefined)),
+    picked.map((entry) => () => getTitleLogoArt(entry.kind, entry.id).catch(() => undefined)),
     8,
   );
   const [enriched, logos] = await Promise.all([enrichMany(picked), logoPromise]);
   enriched.forEach((film, i) => {
-    if (logos[i]) film.logo = logos[i];
+    const art = logos[i];
+    if (art) {
+      film.logo = art.url;
+      film.logoRatio = art.ratio;
+    }
   });
   const rated = await attachExternalRatings(enriched);
   return rated.map((f) => ({ ...f, featured: true }));
+}
+
+/**
+ * Homepage hero rotation: today's trending movies + series from TMDB, in
+ * rank order (rank counted within each media type for the TOP 10 badge).
+ * Enriched with detail metadata, official title artwork + real external
+ * ratings, memoised for 5 minutes so the carousel tracks TMDB through the day.
+ */
+export async function getTrendingHero(limit = 6): Promise<Film[]> {
+  if (!hasTmdbCredentials()) return [];
+  return memo(`hero:trending:${limit}`, 5 * 60 * 1000, async () => {
+    const data = (await tmdbFetch("/trending/all/day?language=en-US&page=1", 1800)) as {
+      results?: TmdbMultiItem[];
+    };
+    const items = data.results ?? [];
+    const picked: Array<{ film: Film; kind: Kind; id: number; rank: number }> = [];
+    let movieRank = 0;
+    let showRank = 0;
+    for (const item of items) {
+      if (item.media_type !== "movie" && item.media_type !== "tv") continue;
+      if (!item.backdrop_path) continue;
+      const kind: Kind = item.media_type === "movie" ? "movie" : "series";
+      const rank = kind === "movie" ? ++movieRank : ++showRank;
+      const film = basicFilm(item, kind);
+      film.heroRank = rank;
+      picked.push({ film, kind, id: item.id, rank });
+      if (picked.length >= limit) break;
+    }
+    if (picked.length === 0) return [];
+    const logoPromise = runPool(
+      picked.map((entry) => () => getTitleLogoArt(entry.kind, entry.id).catch(() => undefined)),
+      8,
+    );
+    const [enriched, logos] = await Promise.all([enrichMany(picked), logoPromise]);
+    enriched.forEach((film, i) => {
+      const art = logos[i];
+      if (art) {
+        film.logo = art.url;
+        film.logoRatio = art.ratio;
+      }
+      film.heroRank = picked[i]?.rank;
+      film.featured = true;
+    });
+    const rated = await attachExternalRatings(enriched);
+    return rated.map((f, i) => ({
+      ...f,
+      heroRank: picked[i]?.rank ?? f.heroRank,
+      featured: true,
+    }));
+  });
 }
 
 /**
@@ -730,8 +845,14 @@ export async function getPlatformRows(limit = 10): Promise<PlatformRow[]> {
   });
 }
 
-/** Official title logo artwork for a TMDB title (each movie's own lettering), or undefined. */
-export async function getTitleLogo(kind: Kind, id: number): Promise<string | undefined> {
+export interface TitleLogoArt {
+  url: string;
+  /** width / height of the chosen artwork (for width-capped sizing). */
+  ratio: number;
+}
+
+/** Official title logo artwork + aspect ratio for a TMDB title, or undefined. */
+export async function getTitleLogoArt(kind: Kind, id: number): Promise<TitleLogoArt | undefined> {
   return memo(`logo:${kind}:${id}`, 6 * 60 * 60 * 1000, async () => {
     try {
       const segment = kind === "movie" ? "movie" : "tv";
@@ -751,7 +872,49 @@ export async function getTitleLogo(kind: Kind, id: number): Promise<string | und
       // w780 is plenty for every on-screen logo size (max ~560px CSS) and
       // avoids pulling multi-megabyte original PNGs through the optimizer.
       const size = (best.width ?? 0) >= 900 ? "w780" : "w500";
-      return `${IMG}/${size}${best.file_path}`;
+      const w = best.width ?? 0;
+      const h = best.height ?? 0;
+      const ratio = w > 0 && h > 0 ? Math.round((w / h) * 1000) / 1000 : undefined;
+      if (!ratio) return undefined;
+      return { url: `${IMG}/${size}${best.file_path}`, ratio };
+    } catch {
+      return undefined;
+    }
+  });
+}
+
+/** Official title logo artwork URL (kept for existing callers). */
+export async function getTitleLogo(kind: Kind, id: number): Promise<string | undefined> {
+  return (await getTitleLogoArt(kind, id))?.url;
+}
+
+interface TmdbCollectionPayload {
+  id?: number;
+  name?: string;
+  parts?: TmdbListItem[];
+}
+
+/** Full film list for a TMDB collection ("Part of …"). */
+async function getCollectionParts(id: number): Promise<TmdbCollection | undefined> {
+  if (!hasTmdbCredentials()) return undefined;
+  return memo(`collection:${id}`, 6 * 60 * 60 * 1000, async () => {
+    try {
+      const data = (await tmdbFetch(`/collection/${id}?language=en-US`, 86400)) as TmdbCollectionPayload;
+      const parts = (data.parts ?? [])
+        .filter((item) => item.id && (item.title || item.name))
+        .sort((a, b) => (a.release_date ?? "").localeCompare(b.release_date ?? ""))
+        .map((item) => {
+          const film = basicFilm(item, "movie");
+          return {
+            slug: film.slug,
+            title: film.title,
+            year: film.year,
+            poster: item.poster_path ? `${IMG}/w500${item.poster_path}` : undefined,
+            backdrop: item.backdrop_path ? `${IMG}/w780${item.backdrop_path}` : undefined,
+          };
+        });
+      if (parts.length === 0) return undefined;
+      return { id, name: data.name || "Collection", parts };
     } catch {
       return undefined;
     }
@@ -802,8 +965,8 @@ export async function getTmdbFilmBySlug(slug: string): Promise<Film | undefined>
   if (!parsed) return undefined;
   return memo(`title:${slug}`, 15 * 60 * 1000, async () => {
     const [detail, logo] = await Promise.all([
-      fetchDetail(parsed.kind, parsed.id, true),
-      getTitleLogo(parsed.kind, parsed.id),
+      fetchDetail(parsed.kind, parsed.id, { withReviews: true, withExtras: true }),
+      getTitleLogoArt(parsed.kind, parsed.id),
     ]);
     const basic = basicFilm(
       {
@@ -820,7 +983,22 @@ export async function getTmdbFilmBySlug(slug: string): Promise<Film | undefined>
       parsed.kind,
     );
     // genre_ids path produced no genres from objects — enrich() restores them
-    const [film] = await attachExternalRatings([{ ...enrich(basic, detail, parsed.kind), logo }]);
+    const enriched: Film = {
+      ...enrich(basic, detail, parsed.kind),
+      logo: logo?.url,
+      logoRatio: logo?.ratio,
+    };
+    // Fetch the franchise's other films for the "Part of …" rail.
+    if (enriched.tmdbCollection?.id) {
+      const collection = await getCollectionParts(enriched.tmdbCollection.id).catch(() => undefined);
+      if (collection) {
+        enriched.tmdbCollection = {
+          ...collection,
+          parts: collection.parts.filter((part) => part.slug !== slug),
+        };
+      }
+    }
+    const [film] = await attachExternalRatings([enriched]);
     return film;
   });
 }

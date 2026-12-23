@@ -3,7 +3,7 @@ import "server-only";
 import { ALL_FILMS, SHORTS } from "@/lib/movies-data";
 import { rankScore } from "@/lib/ratings";
 import { attachExternalRatings } from "@/lib/server/ratings";
-import { getLatestTmdbHero, getNewReleases as fetchNewReleases, getTitleLogo, getTmdbCatalog, getTmdbFilmBySlug, hasTmdbCredentials, parseTmdbSlug } from "@/lib/server/tmdb";
+import { getNewReleases as fetchNewReleases, getTitleLogo, getTmdbCatalog, getTmdbFilmBySlug, getTrendingHero, hasTmdbCredentials, parseTmdbSlug } from "@/lib/server/tmdb";
 
 const logoCache = new Map<string, string | undefined>();
 
@@ -120,18 +120,19 @@ let heroPromise: Promise<Film[]> | null = null;
 
 async function loadHero(): Promise<Film[] | null> {
   try {
-    // getLatestTmdbHero already resolves official logos + real ratings.
-    const latest = await getLatestTmdbHero(6);
-    if (latest.length === 0) return null;
-    return latest;
+    // Today's TMDB trending titles, in rank order; getTrendingHero already
+    // resolves official logos, TOP 10 ranks + real external ratings.
+    const trending = await getTrendingHero(6);
+    if (trending.length === 0) return null;
+    return trending;
   } catch {
     return null;
   }
 }
 
 /**
- * Homepage hero rotation: the latest TMDB releases (now-playing +
- * on-the-air). Same stale-while-revalidate contract as getFilms — the
+ * Homepage hero rotation: today's TMDB trending movies + series. Same
+ * stale-while-revalidate contract as getFilms — the
  * first-ever load fetches fresh, every later load is instant from cache
  * and silently refreshes in the background past the TTL.
  */

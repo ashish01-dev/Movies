@@ -14,9 +14,43 @@ import { toast } from "@/lib/toast";
 import { backdropOf } from "@/lib/ratings";
 import type { Film } from "@/lib/types";
 
-/** Trailer preview dialog — dynamically imported so the glass engine
- *  only loads on pages where the trailer is actually opened. */
+/** Trailer dialog — plays the title's YouTube trailer when TMDB has one
+ *  (dynamically imported so the glass engine only loads on demand). */
 export function TrailerDialog({ film, onClose }: { film: Film; onClose: () => void }) {
+  const video = film.videos?.find((v) => v.type === "Trailer") ?? film.videos?.[0];
+  if (video) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${film.title} trailer`}
+        className="fixed inset-0 z-[95] grid place-items-center bg-black/80 p-4 backdrop-blur-sm modal-backdrop-in"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <div className="relative w-full max-w-[980px]">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close trailer"
+            className="absolute -top-12 right-0 grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur transition hover:bg-black/85"
+          >
+            <span aria-hidden>×</span>
+          </button>
+          <div className="aspect-video w-full overflow-hidden rounded-2xl bg-black ring-1 ring-white/15 shadow-[0_40px_120px_rgba(0,0,0,0.8)]">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${video.key}?autoplay=1&rel=0&playsinline=1`}
+              title={`${film.title} — ${video.name}`}
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+              allowFullScreen
+              className="h-full w-full border-0"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <GlassDialog open onOpenChange={(next) => !next && onClose()}>
       <GlassDialogContent>

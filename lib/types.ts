@@ -84,6 +84,29 @@ export interface PlatformRow {
 
 export type ContentKind = "movie" | "series";
 
+/** One YouTube trailer/teaser/clip attached to a TMDB title. */
+export interface FilmVideo {
+  key: string;
+  name: string;
+  type: string;
+  official?: boolean;
+}
+
+/** One film in a TMDB collection ("Part of …"). */
+export interface CollectionPart {
+  slug: string;
+  title: string;
+  year: number;
+  poster?: string;
+  backdrop?: string;
+}
+
+export interface TmdbCollection {
+  id: number;
+  name: string;
+  parts: CollectionPart[];
+}
+
 export interface Film {
   slug: string;
   title: string;
@@ -131,6 +154,28 @@ export interface Film {
   seasonDetails?: Array<{ season: number; episodes: number; name?: string }>;
   /** One short word for the flowing GlassBadge on cards ("NEW", "HOT") — max ~6 letters. */
   badge?: string;
+  /** Hero title-art aspect ratio (width / height) when TMDB reports dimensions. */
+  logoRatio?: number;
+  /** Rank in today's TMDB trending list (for the hero TOP 10 badge). */
+  heroRank?: number;
+  /** YouTube videos (trailers, teasers, clips) from TMDB. */
+  videos?: FilmVideo[];
+  /** Raw ISO release / first-air date — used for upcoming timelines. */
+  releaseDateIso?: string;
+  /** Movie budget in USD (TMDB) when reported. */
+  budget?: number;
+  /** Production companies (movies) — used by the detail info card. */
+  productionCompanies?: string[];
+  /** Networks (series) — used by the detail info card. */
+  networks?: string[];
+  /** TMDB status string ("Returning Series", "Released", …). */
+  status?: string;
+  /** TMDB original language code (e.g. "en"). */
+  languageCode?: string;
+  /** TMDB franchise collection ("Part of …"). */
+  tmdbCollection?: TmdbCollection;
+  /** TMDB recommendations (poster/backdrop-bearing, released titles). */
+  recommendations?: Film[];
 }
 
 export interface Collection {

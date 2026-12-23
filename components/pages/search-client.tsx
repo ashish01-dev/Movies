@@ -1,22 +1,18 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, History, Loader2, Search, SearchX, Sparkles, TrendingUp, User, X } from "lucide-react";
+import { History, Loader2, Search, SearchX, Sparkles, TrendingUp, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FilmCard } from "@/components/cards/film-card";
 import { AmbientBackdrop } from "@/components/layout/ambient-backdrop";
 import { useMediaModal } from "@/components/media/media-modal";
-import { PersonAvatar } from "@/components/media/person-avatar";
 import { backdropOf, getRatings } from "@/lib/ratings";
 import { loadSettings } from "@/lib/settings";
 import { sweepTo, warmSweep } from "@/lib/sweep-nav";
 import { cn } from "@/lib/format";
 import type { Film } from "@/lib/types";
-import type { TmdbPersonSummary } from "@/lib/server/tmdb";
 
-type Mode = "titles" | "people" | "ai";
+type Mode = "titles" | "ai";
 
 /** Rotating search-page questions — a different one greets every visit. */
 const SEARCH_QUESTIONS = [
@@ -114,14 +110,12 @@ export function SearchClient({ films }: { films: Film[] }) {
   }, []);
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [aiQuery, setAiQuery] = useState("");
-  const [person, setPerson] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [remoteFilms, setRemoteFilms] = useState<Film[]>([]);
   const [remotePage, setRemotePage] = useState(1);
   const [remoteTotalPages, setRemoteTotalPages] = useState(0);
   const [remoteTotal, setRemoteTotal] = useState(0);
-  const [remotePeople, setRemotePeople] = useState<TmdbPersonSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
@@ -232,29 +226,6 @@ export function SearchClient({ films }: { films: Film[] }) {
     };
   }, [mode, trimmedQuery, retryKey]);
 
-  // Live TMDB people search.
-  useEffect(() => {
-    if (mode !== "people" || trimmedQuery.length < 2) {
-      setRemotePeople([]);
-      return;
-    }
-    const controller = new AbortController();
-    setLoading(true);
-    const timer = window.setTimeout(() => {
-      fetch(`/api/search?type=people&q=${encodeURIComponent(trimmedQuery)}&page=1`, { signal: controller.signal })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error("search failed"))))
-        .then((data) => setRemotePeople(data.people ?? []))
-        .catch(() => undefined)
-        .finally(() => {
-          if (!controller.signal.aborted) setLoading(false);
-        });
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [mode, trimmedQuery]);
-
   const loadMoreTitles = () => {
     if (loading || remotePage >= remoteTotalPages) return;
     setLoading(true);
@@ -273,26 +244,6 @@ export function SearchClient({ films }: { films: Film[] }) {
       .catch(() => undefined)
       .finally(() => setLoading(false));
   };
-
-  const localPeople = useMemo(() => {
-    const map = new Map<string, { name: string; director: boolean; titles: Film[] }>();
-    for (const film of films) {
-      const add = (name: string, director: boolean) => {
-        const cur = map.get(name) ?? { name, director: false, titles: [] };
-        cur.director = cur.director || director;
-        if (!cur.titles.some((t) => t.slug === film.slug)) cur.titles.push(film);
-        map.set(name, cur);
-      };
-      add(film.director, true);
-      for (const name of film.cast) add(name, false);
-    }
-    return [...map.values()].sort((a, b) => b.titles.length - a.titles.length || a.name.localeCompare(b.name));
-  }, [films]);
-
-  const personFilms = useMemo(() => {
-    if (!person) return [];
-    return films.filter((f) => f.director === person || f.cast.includes(person));
-  }, [films, person]);
 
   const aiList = useMemo(() => (aiQuery.trim() ? aiResults(films, aiQuery) : []), [films, aiQuery]);
 
@@ -389,7 +340,6 @@ export function SearchClient({ films }: { films: Film[] }) {
 
   const tabs: Array<{ value: Mode; label: string; icon: React.ReactNode }> = [
     { value: "titles", label: "Titles", icon: <Search size={14} /> },
-    { value: "people", label: "People", icon: <User size={14} /> },
     { value: "ai", label: "AI Search", icon: <Sparkles size={14} /> },
   ];
 
@@ -415,7 +365,7 @@ export function SearchClient({ films }: { films: Film[] }) {
           {question}
         </h1>
         <p className="mx-auto mt-3 max-w-xl text-[14px] leading-relaxed text-white/55 sm:text-[15px]">
-          Search movies and series, browse cast and crew, or describe a mood and let Ariia pick tonight&rsquo;s watch.
+          Search movies and series, or describe a mood and let Ariia pick tonight&rsquo;s watch.
         </p>
       </header>
 
@@ -436,7 +386,6 @@ export function SearchClient({ films }: { films: Film[] }) {
                 if (t.value === "ai") warmSweep(e.currentTarget);
               }}
               onClick={(e) => {
-                setPerson(null);
                 if (t.value === "ai" && mode !== "ai") {
                   // Whole-page Liquid Glass sweep into AI mode, like the
                   // For You launcher — the wave carries the mode change.
@@ -488,11 +437,9 @@ export function SearchClient({ films }: { films: Film[] }) {
             autoComplete="off"
             spellCheck={false}
             placeholder={
-              mode === "people"
-                ? "Search people…"
-                : mode === "ai"
-                  ? "Describe the mood… e.g. 'dark crime dramas'"
-                  : "Search movies, shows, people…"
+              mode === "ai"
+                ? "Describe the mood… e.g. 'dark crime dramas'"
+                : "Search movies and series…"
             }
             aria-label={mode === "ai" ? "Describe what you feel like watching" : "Search"}
             className={cn(
@@ -624,19 +571,9 @@ export function SearchClient({ films }: { films: Film[] }) {
               </span>
               <h3 className="mt-5 text-[20px] text-white">No matches for “{trimmedQuery}”</h3>
               <p className="mt-2 max-w-md text-[13.5px] leading-relaxed text-white/50">
-                Try a shorter title or check the spelling. You can also browse matching people or describe the vibe in
-                AI Search.
+                Try a shorter title or check the spelling. You can also describe the vibe in AI Search.
               </p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                {remoteTotal > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => setMode("people")}
-                    className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-5 text-[13px] font-semibold text-white transition hover:border-white/40 hover:bg-white/[0.1]"
-                  >
-                    <User size={14} /> {remoteTotal} people match
-                  </button>
-                ) : null}
                 <button
                   type="button"
                   onClick={() => {
@@ -692,118 +629,6 @@ export function SearchClient({ films }: { films: Film[] }) {
                 </div>
               ) : null}
             </div>
-          )}
-        </section>
-      )}
-
-      {mode === "people" && (
-        <section className="mt-9" aria-label="People results">
-          {person ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setPerson(null)}
-                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-white/55 transition hover:text-white"
-              >
-                <ArrowLeft size={14} /> All people
-              </button>
-              <p className="eyebrow mt-5">Filmography</p>
-              <h2 className="mt-1 text-[24px] text-white sm:text-[28px]">{person}</h2>
-              <p className="mt-1 text-[13px] text-white/45">{personFilms.length} titles in the catalog</p>
-              <div className={cn("mt-6", GRID_CLASS)}>
-                {personFilms.map((film) => (
-                  <FilmCard key={film.slug} film={film} />
-                ))}
-              </div>
-            </>
-          ) : trimmedQuery.length >= 2 ? (
-            <>
-              <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-                <div>
-                  <p className="eyebrow">People</p>
-                  <h2 className="mt-1 text-[20px] text-white sm:text-[23px]">
-                    {loading && remotePeople.length === 0 ? "Searching people…" : `People matching “${trimmedQuery}”`}
-                  </h2>
-                </div>
-                {!loading || remotePeople.length > 0 ? (
-                  <span className="pb-1 text-[12.5px] text-white/45">{remotePeople.length} people</span>
-                ) : null}
-              </div>
-              {loading && remotePeople.length === 0 ? (
-                <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
-                  {Array.from({ length: 9 }).map((_, i) => (
-                    <div key={i} className="skeleton h-[76px] rounded-2xl" />
-                  ))}
-                </div>
-              ) : remotePeople.length === 0 ? (
-                <div className="mt-6 flex flex-col items-center rounded-3xl border border-white/[0.08] bg-white/[0.025] px-6 py-12 text-center">
-                  <span className="grid h-14 w-14 place-items-center rounded-full border border-white/10 bg-white/[0.05] text-white/55">
-                    <User size={22} />
-                  </span>
-                  <h3 className="mt-4 text-[19px] text-white">No people found for “{trimmedQuery}”</h3>
-                  <p className="mt-2 text-[13.5px] text-white/50">Try a full name, or switch to Titles to search movies and shows.</p>
-                </div>
-              ) : (
-                <div
-                  key={trimmedQuery}
-                  className={cn(
-                    "search-in mt-5 grid gap-2.5 transition-opacity duration-300 sm:grid-cols-2 lg:grid-cols-3",
-                    loading && "opacity-50",
-                  )}
-                >
-                  {remotePeople.map((p) => (
-                    <Link
-                      key={p.id}
-                      href={`/person/${p.id}`}
-                      className="flex items-center gap-3.5 rounded-2xl border border-white/[0.08] bg-white/[0.035] p-3.5 backdrop-blur-sm transition duration-200 hover:border-white/[0.22] hover:bg-white/[0.07]"
-                    >
-                      {p.profile ? (
-                        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-white/15">
-                          <Image src={p.profile} alt="" fill sizes="48px" className="object-cover" />
-                        </span>
-                      ) : (
-                        <PersonAvatar name={p.name} className="h-12 w-12 shrink-0 text-[13px]" />
-                      )}
-                      <span className="min-w-0">
-                        <span className="block truncate text-[14px] font-medium text-white">{p.name}</span>
-                        <span className="block truncate text-[12px] text-white/45">
-                          {p.department}
-                          {p.knownFor.length ? ` · Known for ${p.knownFor.join(", ")}` : ""}
-                        </span>
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-                <div>
-                  <p className="eyebrow">People</p>
-                  <h2 className="mt-1 text-[20px] text-white sm:text-[23px]">Popular people</h2>
-                </div>
-                <span className="pb-1 text-[12.5px] text-white/45">From the catalog</span>
-              </div>
-              <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {localPeople.slice(0, 30).map((p) => (
-                  <button
-                    key={p.name}
-                    type="button"
-                    onClick={() => setPerson(p.name)}
-                    className="flex items-center gap-3.5 rounded-2xl border border-white/[0.08] bg-white/[0.035] p-3.5 text-left backdrop-blur-sm transition duration-200 hover:border-white/[0.22] hover:bg-white/[0.07]"
-                  >
-                    <PersonAvatar name={p.name} className="h-12 w-12 shrink-0 text-[13px]" />
-                    <span className="min-w-0">
-                      <span className="block truncate text-[14px] font-medium text-white">{p.name}</span>
-                      <span className="block text-[12px] text-white/45">
-                        {p.director ? "Director" : "Cast"} · {p.titles.length} title{p.titles.length === 1 ? "" : "s"}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </>
           )}
         </section>
       )}
