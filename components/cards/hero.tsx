@@ -2,13 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Check, ChevronLeft, ChevronRight, Info, Play, Plus, Rocket, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Info, Play, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMyList } from "@/components/auth/my-list-provider";
 import { AmbientBackdrop } from "@/components/layout/ambient-backdrop";
 import { usePlayer } from "@/components/player/player-overlay";
 import { RatingChips } from "@/components/media/rating-chip";
 import { toast } from "@/lib/toast";
+import { loadSettings } from "@/lib/settings";
 import { backdropOf, getRatings, hasRatings } from "@/lib/ratings";
 import { cn, formatRuntime } from "@/lib/format";
 import type { Film } from "@/lib/types";
@@ -18,6 +19,15 @@ const AUTO_ADVANCE_MS = 9000;
 /** Full-resolution TMDB backdrop for the hero (optimizer still sizes it per device). */
 function heroBackdrop(film: Film): string {
   return backdropOf(film);
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    document.documentElement.classList.contains("reduce-motion") ||
+    loadSettings().reduceMotion
+  );
 }
 
 /**
@@ -33,8 +43,12 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
   const [paused, setPaused] = useState(false);
   const [inView, setInView] = useState(true);
   const [tabHidden, setTabHidden] = useState(false);
-  const [noticeOff, setNoticeOff] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
+  const touchRef = useRef<{ x: number; y: number } | null>(null);
+  // Time left on the current slide + when the running timer started, so a
+  // hover pause freezes both the timer and the progress bar in place.
+  const remainingRef = useRef(AUTO_ADVANCE_MS);
+  const startedAtRef = useRef<number | null>(null);
   const { has, toggle, hydrated } = useMyList();
   const { openPlayer } = usePlayer();
   const film = films[index] ?? films[0];
@@ -62,9 +76,23 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
 
   useEffect(() => {
     if (held || films.length <= 1) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setTimeout(() => setIndex((c) => (c + 1) % films.length), AUTO_ADVANCE_MS);
-    return () => window.clearTimeout(timer);
+    if (prefersReducedMotion()) return;
+    if (startedAtRef.current == null) startedAtRef.current = Date.now();
+    const timer = window.setTimeout(() => {
+      startedAtRef.current = null;
+      remainingRef.current = AUTO_ADVANCE_MS;
+      setIndex((c) => (c + 1) % films.length);
+    }, Math.max(60, remainingRef.current));
+    return () => {
+      window.clearTimeout(timer);
+      if (startedAtRef.current != null) {
+        remainingRef.current = Math.max(
+          0,
+          remainingRef.current - (Date.now() - startedAtRef.current),
+        );
+        startedAtRef.current = null;
+      }
+    };
   }, [index, held, films.length]);
 
   useEffect(() => {
@@ -91,10 +119,50 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
     };
   }, [currentSlug, currentHasLogo]);
 
+  const select = (next: number) => {
+    if (films.length === 0) return;
+    const normalized = ((next % films.length) + films.length) % films.length;
+    if (normalized === index) return;
+    startedAtRef.current = null;
+    remainingRef.current = AUTO_ADVANCE_MS;
+    setIndex(normalized);
+  };
+
+  // Desktop keyboard: Left / Right arrows change slides while the hero is on screen.
+  useEffect(() => {
+    if (!inView || films.length < 2) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (
+        document.documentElement.classList.contains("has-modal") ||
+        document.documentElement.classList.contains("player-open") ||
+        document.documentElement.classList.contains("has-sheet")
+      ) {
+        return;
+      }
+      event.preventDefault();
+      const next = index + (event.key === "ArrowRight" ? 1 : -1);
+      startedAtRef.current = null;
+      remainingRef.current = AUTO_ADVANCE_MS;
+      setIndex(((next % films.length) + films.length) % films.length);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [inView, index, films.length]);
+
   if (!film) return null;
   const heroLogo = film.logo ?? logoOverrides[film.slug];
 
-  const select = (next: number) => setIndex(((next % films.length) + films.length) % films.length);
   const isSeries = film.contentKind === "series";
   const inList = hydrated && has(film.slug);
   const rank = film.heroRank;
@@ -102,6 +170,24 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
   const toggleList = () => {
     toggle(film.slug);
     toast(inList ? "Removed from My List" : "Added to My List", { description: film.title });
+  };
+
+  const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (touch) touchRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const onTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchRef.current;
+    touchRef.current = null;
+    if (!start || films.length < 2) return;
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    // Horizontal swipe only (ignore vertical page scrolls and small jitters).
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    select(index + (dx < 0 ? 1 : -1));
   };
 
   return (
@@ -118,7 +204,11 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
         }}
       >
-        <div className="relative isolate mx-auto flex h-[calc(85svh-74px)] min-h-[540px] w-full max-w-[1680px] flex-col justify-end overflow-hidden rounded-[24px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:h-[calc(85svh-80px)] sm:rounded-[26px]">
+        <div
+          className="relative isolate mx-auto flex h-[calc(85svh-74px)] min-h-[500px] w-full max-w-[1680px] flex-col justify-end overflow-hidden rounded-[24px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:h-[calc(85svh-80px)] sm:min-h-[540px] sm:rounded-[26px]"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
           <div className="absolute inset-0">
             <div className="hero-media-mask hero-media-scroll absolute inset-0">
               <Image
@@ -127,6 +217,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
                 alt=""
                 fill
                 priority={index === 0}
+                loading={index === 0 ? undefined : "eager"}
                 quality={88}
                 sizes="100vw"
                 className="hero-in object-cover object-[50%_22%]"
@@ -148,35 +239,13 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
             <div className="hero-wash pointer-events-none absolute inset-0" />
           </div>
 
-          {!noticeOff ? (
-            <div className="absolute bottom-6 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-3 rounded-[10px] border border-white/[0.14] bg-black/60 py-2.5 pl-5 pr-3 text-[13px] text-white/85 backdrop-blur-xl xl:flex">
-              <Rocket size={15} className="fill-white text-white" aria-hidden />
-              <span>
-                <strong className="font-semibold text-white">Demo catalog</strong> — connect your streaming server to go live
-              </span>
-              <button
-                type="button"
-                onClick={() => setNoticeOff(true)}
-                aria-label="Dismiss notice"
-                className="grid h-7 w-7 place-items-center rounded-[10px] text-white/60 transition hover:bg-white/10 hover:text-white"
-              >
-                <X size={14} />
-              </button>
-            </div>
-          ) : null}
-
           <div className="shell hero-copy-scroll relative z-10 w-full pb-7 pt-20 sm:pb-12 sm:pt-32">
             <div key={film.slug} className="fade-up max-w-[min(560px,46vw)] max-sm:max-w-none">
               <h1 className="sr-only">{film.title}</h1>
               {typeof rank === "number" && rank <= 10 ? (
-                <div className="mb-4 flex items-center gap-2.5 text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.7)]">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[5px] bg-[#e50914] text-center text-[8px] font-extrabold uppercase leading-[0.95] tracking-[0.04em]">
-                    Top
-                    <br />
-                    10
-                  </span>
-                  <span className="text-[13px] font-semibold">#{rank} trending today</span>
-                </div>
+                <p className="mb-4 text-[13px] font-semibold text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.7)]">
+                  #{rank} trending {isSeries ? "series today" : "today"}
+                </p>
               ) : null}
               {heroLogo ? (
                 <div className="relative h-[64px] w-[min(420px,60vw)] sm:h-[92px] lg:h-[112px]" aria-hidden>
@@ -185,6 +254,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
                     alt=""
                     fill
                     priority={index === 0}
+                    loading={index === 0 ? undefined : "eager"}
                     sizes="(max-width: 768px) 82vw, 460px"
                     className="object-contain object-left-bottom drop-shadow-[0_8px_28px_rgba(0,0,0,0.6)]"
                   />
@@ -197,19 +267,19 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
 
               <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-2 [text-shadow:0_2px_12px_rgba(0,0,0,0.8)]">
                 {hasRatings(getRatings(film)) ? (
-                  <>
+                  <span className="hero-ratings">
                     <RatingChips film={film} />
-                    <span aria-hidden className="text-white/40">•</span>
-                  </>
+                    <span aria-hidden className="text-white/55">•</span>
+                  </span>
                 ) : null}
                 <span className="text-[13px] font-semibold text-white">{film.year}</span>
-                <span aria-hidden className="text-white/40">•</span>
+                <span aria-hidden className="text-white/55">•</span>
                 <span className="text-[13px] font-semibold text-white">
                   {isSeries ? `${film.seasons ?? 1} Season${(film.seasons ?? 1) === 1 ? "" : "s"}` : formatRuntime(film.runtime)}
                 </span>
                 {film.certification ? (
                   <>
-                    <span aria-hidden className="text-white/40">•</span>
+                    <span aria-hidden className="text-white/55">•</span>
                     <span className="rounded-[4px] border border-white/45 px-1.5 py-0.5 text-[11px] font-semibold text-white">
                       {film.certification}
                     </span>
@@ -220,7 +290,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
               <p className="mt-2.5 flex flex-wrap items-center gap-x-2.5 text-[13.5px] font-semibold text-white/90 [text-shadow:0_2px_12px_rgba(0,0,0,0.8)]">
                 {film.genres.slice(0, 4).map((g, i) => (
                   <span key={g} className="inline-flex items-center gap-2.5">
-                    {i > 0 ? <span aria-hidden className="text-white/40">•</span> : null}
+                    {i > 0 ? <span aria-hidden className="text-white/55">•</span> : null}
                     {g}
                   </span>
                 ))}
@@ -235,14 +305,14 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
                   type="button"
                   onClick={() => openPlayer(film)}
                   aria-label={`Play ${film.title}`}
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-bold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98]"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14px] font-bold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98] sm:px-6 sm:text-[15px]"
                 >
                   <Play size={17} className="fill-current" />
                   {isSeries ? "Play S1 E1" : "Play"}
                 </button>
                 <Link
                   href={`/film/${film.slug}`}
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/[0.17] px-5 text-[15px] font-bold text-white backdrop-blur-md transition duration-200 hover:border-white/50 hover:bg-white/25 active:scale-[0.98]"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/[0.17] px-4 text-[14px] font-bold text-white backdrop-blur-md transition duration-200 hover:border-white/50 hover:bg-white/25 active:scale-[0.98] sm:px-5 sm:text-[15px]"
                 >
                   <Info size={17} />
                   More info
@@ -263,10 +333,12 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
                   {inList ? <Check size={18} strokeWidth={2.5} /> : <Plus size={18} strokeWidth={2.5} />}
                 </button>
               </div>
+
+              <p className="mt-3 text-[11.5px] text-white/65 sm:hidden">Swipe left or right for more titles</p>
             </div>
 
             {/* Segments + arrows */}
-            <div className="mt-8 flex items-center justify-between gap-4 sm:mt-10">
+            <div className="mt-6 flex items-center justify-between gap-4 sm:mt-10">
               <div className="flex items-center gap-1.5" role="tablist" aria-label="Featured titles">
                 {films.map((item, itemIndex) => {
                   const active = itemIndex === index;
@@ -285,7 +357,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
                     >
                       {active ? (
                         <span
-                          key={`${film.slug}-${held}`}
+                          key={film.slug}
                           className="absolute inset-y-0 left-0 origin-left bg-white"
                           style={{
                             animation: `hero-line ${AUTO_ADVANCE_MS}ms linear forwards`,
@@ -321,7 +393,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
 
             {films.length > 1 ? (
               <div className="absolute bottom-12 right-12 z-20 hidden flex-col items-end gap-2.5 xl:flex">
-                <span className="mb-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/55">
+                <span className="mb-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/70">
                   Featured
                 </span>
                 {films.slice(0, 5).map((item, itemIndex) => {

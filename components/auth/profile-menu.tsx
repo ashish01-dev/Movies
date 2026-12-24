@@ -37,6 +37,7 @@ import {
   GlassMenuTrigger,
 } from "@/components/liquid-glass/glass-menu";
 import { toast } from "@/lib/toast";
+import { updateSettings, useSettings } from "@/lib/settings";
 import { cn } from "@/lib/format";
 
 type View = "signin" | "signup" | "forgot" | "key";
@@ -138,6 +139,7 @@ export function ProfileMenu() {
   const router = useRouter();
   const { user, signIn, signOut, supabaseReady, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
   const { ids } = useMyList();
+  const settings = useSettings();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [view, setView] = useState<View>("signin");
@@ -149,7 +151,6 @@ export function ProfileMenu() {
   const [busy, setBusy] = useState(false);
   const [generatedKey, setGeneratedKey] = useState("");
   const [copied, setCopied] = useState(false);
-  const [readyFeed, setReadyFeed] = useState(true);
   const [emailOpen, setEmailOpen] = useState(false);
   const [supaEmail, setSupaEmail] = useState("");
   const [supaPassword, setSupaPassword] = useState("");
@@ -212,10 +213,14 @@ export function ProfileMenu() {
   };
 
   const completeAuth = (cleanUsername: string, welcome: string) => {
-    signIn({ name: prettyName(cleanUsername), email: `${cleanUsername.toLowerCase()}@amovies.app` });
+    signIn({ name: prettyName(cleanUsername), email: `${cleanUsername.toLowerCase()}@amovies.app`, provider: "local" });
     setBusy(false);
     setDialogOpen(false);
-    toast.success(welcome, { description: "Your list, progress and alerts sync on this device." });
+    toast.success(welcome, {
+      description: supabaseReady
+        ? "Your list and progress sync with your account."
+        : "Demo account — your list and progress stay in this browser only.",
+    });
   };
 
   const submitSignIn = (e: React.FormEvent) => {
@@ -317,9 +322,13 @@ export function ProfileMenu() {
 
   const finishKeyView = () => {
     const name = prettyName(username.trim());
-    signIn({ name, email: `${username.trim().toLowerCase()}@amovies.app` });
+    signIn({ name, email: `${username.trim().toLowerCase()}@amovies.app`, provider: "local" });
     setDialogOpen(false);
-    toast.success("Account created", { description: `Welcome, ${name} — keep your recovery key somewhere safe.` });
+    toast.success("Demo account created", {
+      description: supabaseReady
+        ? `Welcome, ${name} — keep your recovery key somewhere safe.`
+        : `Welcome, ${name} — this demo account is saved on this device only.`,
+    });
   };
 
   const handleSignOut = () => {
@@ -383,9 +392,13 @@ export function ProfileMenu() {
     </span>
   );
 
+  // Remount the glass menu and dialog when the Liquid Glass setting changes,
+  // so they start cleanly in the right mode (glass canvas or CSS fallback).
+  const glassKey = settings.liquidGlass ? "glass-on" : "glass-off";
+
   return (
     <>
-      <GlassMenu>
+      <GlassMenu key={`menu-${glassKey}`}>
         <GlassMenuTrigger
           aria-label={user ? `Account menu for ${user.name}` : "Account menu — sign in"}
           className="h-[46px]! w-[46px]! min-w-[46px]! rounded-full! border-white/20! bg-black/25! px-0! text-white backdrop-blur-xl"
@@ -428,7 +441,11 @@ export function ProfileMenu() {
                 <GlassMenuItem onSelect={() => router.push("/settings")}>
                   <Settings2 /> Settings
                 </GlassMenuItem>
-                <GlassMenuCheckboxItem value="feed" checked={readyFeed} onCheckedChange={setReadyFeed}>
+                <GlassMenuCheckboxItem
+                  value="feed"
+                  checked={settings.episodeNotifications}
+                  onCheckedChange={(checked: boolean) => updateSettings({ episodeNotifications: checked })}
+                >
                   New episode alerts
                 </GlassMenuCheckboxItem>
               </GlassMenuGroup>
@@ -454,7 +471,11 @@ export function ProfileMenu() {
                   <Bookmark /> My List
                   <span className="ml-auto text-xs tabular-nums opacity-50">{ids.length}</span>
                 </GlassMenuItem>
-                <GlassMenuCheckboxItem value="feed" checked={readyFeed} onCheckedChange={setReadyFeed}>
+                <GlassMenuCheckboxItem
+                  value="feed"
+                  checked={settings.episodeNotifications}
+                  onCheckedChange={(checked: boolean) => updateSettings({ episodeNotifications: checked })}
+                >
                   New episode alerts
                 </GlassMenuCheckboxItem>
               </GlassMenuGroup>
@@ -463,7 +484,7 @@ export function ProfileMenu() {
         </GlassMenuContent>
       </GlassMenu>
 
-      <GlassDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <GlassDialog key={`dialog-${glassKey}`} open={dialogOpen} onOpenChange={setDialogOpen}>
         <GlassDialogContent
           tint={0.92}
           blur={5}
@@ -508,9 +529,13 @@ export function ProfileMenu() {
               {view === "signin" && (
                 <div className="flex flex-col gap-4">
                   <div>
-                    <h2 className="text-[18px] font-semibold leading-snug text-white">Sign in to sync your list</h2>
-                    <p className="mt-1 text-[13.5px] leading-snug text-white/55">
-                      Your list, progress and new episode alerts on every device.
+                    <h2 className="text-[18px] font-semibold leading-snug text-white">
+                      {supabaseReady ? "Sign in to sync your list" : "Sign in on this device"}
+                    </h2>
+                    <p className="mt-1 text-[13.5px] leading-snug text-white/70">
+                      {supabaseReady
+                        ? "Your list, progress and new episode alerts on every device."
+                        : "Demo account only — your list and progress stay in this browser."}
                     </p>
                   </div>
                   {tabs}
@@ -539,13 +564,18 @@ export function ProfileMenu() {
                             setView("forgot");
                             setError(null);
                           }}
-                          className="text-[13px] font-medium text-white/55 transition hover:text-white"
-                        >
+                                                  className="text-[13px] font-medium text-white/70 transition hover:text-white"
+                      >
                           Forgot password?
                         </button>
                       }
                     />
                     {error ? <p role="alert" className={errorCls}>{error}</p> : null}
+                    {!supabaseReady ? (
+                      <p className={helperCls}>
+                        Demo sign-in: no password is checked and nothing leaves this device.
+                      </p>
+                    ) : null}
                     <button type="submit" disabled={busy} className={submitBtnCls}>
                       {busy ? "Signing in…" : "Sign in"}
                     </button>
@@ -622,19 +652,30 @@ export function ProfileMenu() {
               {view === "signup" && (
                 <div className="flex flex-col gap-4">
                   <div>
-                    <h2 className="text-[18px] font-semibold leading-snug text-white">Create your account</h2>
-                    <ul className="mt-2 hidden flex-col gap-1.5 text-[12.5px] text-white/80 sm:flex sm:text-[13px]">
-                      <li className="flex items-center gap-2">
-                        <FolderOpen size={14} className="shrink-0 text-sky-300" /> Your list and folders on every device
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <History size={14} className="shrink-0 text-sky-300" /> Continue watching wherever you left off
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <BellRing size={14} className="shrink-0 text-sky-300" /> New episode alerts for shows you follow
-                      </li>
-                    </ul>
-                    <p className="mt-1.5 text-[12.5px] text-white/70 sm:hidden">Your list, progress &amp; alerts on every device.</p>
+                    <h2 className="text-[18px] font-semibold leading-snug text-white">
+                      {supabaseReady ? "Create your account" : "Create a demo account"}
+                    </h2>
+                    {supabaseReady ? (
+                      <ul className="mt-2 hidden flex-col gap-1.5 text-[12.5px] text-white/80 sm:flex sm:text-[13px]">
+                        <li className="flex items-center gap-2">
+                          <FolderOpen size={14} className="shrink-0 text-sky-300" /> Your list and folders on every device
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <History size={14} className="shrink-0 text-sky-300" /> Continue watching wherever you left off
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <BellRing size={14} className="shrink-0 text-sky-300" /> New episode alerts for shows you follow
+                        </li>
+                      </ul>
+                    ) : null}
+                    <p className="mt-1.5 text-[12.5px] text-white/70 sm:hidden">
+                      {supabaseReady ? "Your list, progress & alerts on every device." : "Demo account — saved on this device only."}
+                    </p>
+                    {!supabaseReady ? (
+                      <p className="mt-2 text-[12.5px] leading-snug text-white/65">
+                        Demo sign-up: your list and progress stay in this browser. No password is checked.
+                      </p>
+                    ) : null}
                   </div>
                   {tabs}
                   <form onSubmit={submitSignUp} className="flex flex-col gap-3.5">
@@ -701,7 +742,7 @@ export function ProfileMenu() {
                   </button>
                   <div>
                     <h2 className="text-[18px] font-semibold leading-snug text-white">Reset your password</h2>
-                    <p className="mt-1 text-[13.5px] leading-snug text-white/55">
+                    <p className="mt-1 text-[13.5px] leading-snug text-white/70">
                       Enter your username and the recovery key you saved when you signed up.
                     </p>
                   </div>
@@ -763,7 +804,7 @@ export function ProfileMenu() {
                 <div className="flex flex-col gap-4">
                   <div>
                     <h2 className="text-[18px] font-semibold leading-snug text-white">Save your recovery key</h2>
-                    <p className="mt-1 text-[13.5px] leading-snug text-white/55">
+                    <p className="mt-1 text-[13.5px] leading-snug text-white/70">
                       This key is the only way back into your account. Store it somewhere safe — we can&rsquo;t
                       recover it for you.
                     </p>

@@ -296,7 +296,7 @@ export function PlayerShell({ film, next, onClose }: { film: Film; next: NextTit
               style={{ "--fill": `${pct}%` } as React.CSSProperties}
               aria-label="Seek"
             />
-            <span className="w-12 text-[11px] font-semibold tabular-nums text-white/55">-{formatClock(Math.max(0, duration - time))}</span>
+            <span className="w-12 text-[11px] font-semibold tabular-nums text-white/70">-{formatClock(Math.max(0, duration - time))}</span>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -350,7 +350,7 @@ export function PlayerShell({ film, next, onClose }: { film: Film; next: NextTit
           </div>
 
           {next ? (
-            <p className="mt-3 truncate text-[11.5px] text-white/45">
+            <p className="mt-3 truncate text-[11.5px] text-white/65">
               Up next:{" "}
               <Link href={`/watch/${next.slug}`} className="font-semibold text-white/75 underline decoration-white/25 underline-offset-4 hover:text-white">
                 {next.title}

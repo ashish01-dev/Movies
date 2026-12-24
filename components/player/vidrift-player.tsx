@@ -13,6 +13,7 @@ import {
   DEFAULT_EMBED_SOURCE,
   EMBED_SOURCES,
   buildEmbedUrl,
+  embedSourceMeta,
   isEmbedSourceId,
   type EmbedSourceId,
 } from "@/lib/embeds";
@@ -160,7 +161,17 @@ export function VidriftFrame({
           className={`absolute inset-0 h-full w-full border-0 transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
           allowFullScreen
-          referrerPolicy={source === DEFAULT_EMBED_SOURCE ? "no-referrer" : undefined}
+          // Players that work inside a sandbox get one: the sandbox blocks
+          // pop-up ads and top-page navigation. Vidrift stays unsandboxed
+          // for its postMessage bridge; VidY and VidSrc refuse the sandbox.
+          sandbox={
+            embedSourceMeta(source).sandboxed
+              ? "allow-scripts allow-same-origin allow-presentation allow-forms"
+              : undefined
+          }
+          // No referrer for every source, like Vidrift: several embed ads
+          // only fire when the request carries an outside referrer.
+          referrerPolicy="no-referrer"
           onLoad={onFrameLoad}
         />
       ) : null}

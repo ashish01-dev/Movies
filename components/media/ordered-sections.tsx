@@ -75,7 +75,7 @@ export function OrderedSections({ sections }: { sections: Array<{ id: string; no
   }, [visibleKey, settings.reduceMotion]);
 
   return (
-    <div ref={containerRef} className="flex flex-col gap-14 pb-20 pt-2 sm:gap-16">
+    <div ref={containerRef} className="flex flex-col gap-14 pb-20 pt-6 sm:gap-16 sm:pt-8">
       {visible.map((section) => (
         <div key={section.id} data-reveal className="[content-visibility:auto] [contain-intrinsic-size:auto_360px]">
           {section.node}

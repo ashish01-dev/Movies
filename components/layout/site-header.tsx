@@ -6,13 +6,16 @@ import {
   Bell,
   Clapperboard,
   Compass,
+  Ellipsis,
   Home,
   ListVideo,
+  Play,
   Search,
   Settings,
   Sparkles,
   Tv,
   UserRound,
+  X,
 } from "lucide-react";
 import { useEffect, useState, type FC } from "react";
 import { Logo } from "@/components/layout/logo";
@@ -20,10 +23,12 @@ import { PersonAvatar } from "@/components/media/person-avatar";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useMyList } from "@/components/auth/my-list-provider";
 import { useSearchPalette } from "@/components/auth/search-provider";
+import { usePlayer } from "@/components/player/player-overlay";
 
+import { loadReleases } from "@/lib/releases-client";
 import { useSettings, updateSettings } from "@/lib/settings";
-import { toast } from "@/lib/toast";
 import { cn } from "@/lib/format";
+import type { NewEpisodeRelease } from "@/lib/types";
 
 // The liquid-glass profile menu (and its WebGL engine) loads only when the
 // avatar is first hovered/focused/clicked — zero glass cost on page load.
@@ -39,24 +44,20 @@ const NAV = [
   { href: "/list", label: "List", icon: ListVideo },
 ];
 
-function DiscordIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z" />
-    </svg>
-  );
-}
-
 export function SiteHeader() {
   const pathname = usePathname();
-  const { open, films } = useSearchPalette();
+  const { open } = useSearchPalette();
   const { ids } = useMyList();
   const { user } = useAuth();
   const settings = useSettings();
+  const { openPlayer } = usePlayer();
   const [bellOpen, setBellOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [profileWanted, setProfileWanted] = useState(false);
   const [ProfileMenuComp, setProfileMenuComp] = useState<ProfileMenuComp | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [newEpisodes, setNewEpisodes] = useState<NewEpisodeRelease[]>([]);
+  const [episodesLoaded, setEpisodesLoaded] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -65,7 +66,31 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => setBellOpen(false), [pathname]);
+  useEffect(() => {
+    setBellOpen(false);
+    setMoreOpen(false);
+  }, [pathname]);
+
+  // Real new-episode feed (same /api/releases cache the home rows use).
+  // Loaded lazily: immediately when a panel opens, or in the background
+  // when the bell indicator is on and the watchlist has shows.
+  useEffect(() => {
+    const shouldLoad = bellOpen || moreOpen || (settings.episodeNotifications && ids.length > 0);
+    if (!shouldLoad) return;
+    let alive = true;
+    const load = () => {
+      void loadReleases().then((data) => {
+        if (!alive) return;
+        setNewEpisodes(data.newEpisodes);
+        setEpisodesLoaded(true);
+      });
+    };
+    const timer = window.setTimeout(load, bellOpen || moreOpen ? 0 : 1500);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [bellOpen, moreOpen, settings.episodeNotifications, ids.length]);
 
   // After the lazy profile menu mounts, open it for the click that woke it.
   useEffect(() => {
@@ -103,10 +128,9 @@ export function SiteHeader() {
     return false;
   };
 
-  const watchlistTitles = ids
-    .map((slug) => films.find((f) => f.slug === slug))
-    .filter(Boolean)
-    .slice(0, 4);
+  // Only episodes from shows that are actually in this device's list.
+  const watchlistNew = newEpisodes.filter((episode) => ids.includes(episode.film.slug));
+  const hasNewEpisodes = settings.episodeNotifications && watchlistNew.length > 0;
 
   return (
     <>
@@ -120,15 +144,13 @@ export function SiteHeader() {
             scrolled ? "opacity-100" : "opacity-0",
           )}
         />
-        <div className="relative mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-5 sm:h-[72px] sm:px-8 lg:px-12">
-          <div
-            className={cn(
-              "shrink-0 overflow-hidden transition-all duration-300 ease-out",
-              scrolled ? "pointer-events-none w-0 -translate-x-3 opacity-0" : "w-auto translate-x-0 opacity-100",
-            )}
-            aria-hidden={scrolled}
-          >
-            <Logo />
+        <div className="relative px-3 pt-2.5 sm:px-4 sm:pt-3 lg:px-0 lg:pt-0">
+          {/* On phones/tablets the whole top bar floats as one glass capsule
+              (like the bottom tab bar); desktop keeps its separate pills. */}
+          <div className="relative mx-auto flex h-[54px] max-w-[1600px] items-center justify-between gap-3 rounded-full border border-white/15 bg-black/30 px-2.5 shadow-[0_10px_34px_rgba(0,0,0,0.42)] backdrop-blur-xl backdrop-saturate-150 sm:h-[56px] sm:px-3 lg:h-[72px] lg:rounded-none lg:border-transparent lg:bg-transparent lg:px-12 lg:shadow-none lg:backdrop-blur-none">
+          {/* Brand stays visible: full wordmark at the top, compact mark on scroll. */}
+          <div className="shrink-0">
+            <Logo compact={scrolled} />
           </div>
 
           <nav aria-label="Primary" className="absolute left-1/2 hidden -translate-x-1/2 lg:block">
@@ -166,9 +188,10 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            {/* Right-side actions — same frosted pill as the center nav (7movies-style) */}
+            {/* Right-side actions — frosted pill on desktop; inside the floating
+                capsule on phones the outer surface provides the glass. */}
             <div
-              className="flex h-[46px] items-center gap-1 rounded-full border border-white/20 bg-black/25 p-1 text-white shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150 [&_svg]:size-[18px]"
+              className="flex h-[46px] items-center gap-1 rounded-full border border-white/20 bg-black/25 p-1 text-white shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150 [&_svg]:size-[18px] max-lg:h-10 max-lg:gap-0.5 max-lg:border-transparent max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none max-lg:backdrop-blur-none"
               role="toolbar"
               aria-label="Quick actions"
             >
@@ -182,13 +205,16 @@ export function SiteHeader() {
               </button>
               <button
                 type="button"
-                onClick={() => setBellOpen((v) => !v)}
+                onClick={() => {
+                  setMoreOpen(false);
+                  setBellOpen((v) => !v);
+                }}
                 aria-label="New episodes"
                 aria-expanded={bellOpen}
                 className="relative grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-sm:hidden"
               >
                 <Bell />
-                {settings.episodeNotifications ? (
+                {hasNewEpisodes ? (
                   <span aria-hidden className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-sky-300" />
                 ) : null}
               </button>
@@ -208,11 +234,18 @@ export function SiteHeader() {
               </Link>
               <button
                 type="button"
-                aria-label="Discord community"
-                className="grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-sm:hidden"
-                onClick={() => toast("Community Discord", { description: "Your Discord invite link goes here." })}
+                onClick={() => {
+                  setBellOpen(false);
+                  setMoreOpen((v) => !v);
+                }}
+                aria-label="More options"
+                aria-expanded={moreOpen}
+                className="relative grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 sm:hidden"
               >
-                <DiscordIcon size={17} />
+                <Ellipsis />
+                {hasNewEpisodes ? (
+                  <span aria-hidden className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-sky-300" />
+                ) : null}
               </button>
             </div>
 
@@ -249,6 +282,7 @@ export function SiteHeader() {
               </button>
             )}
           </div>
+          </div>
         </div>
 
         {bellOpen ? (
@@ -259,16 +293,18 @@ export function SiteHeader() {
               className="fixed inset-0 -z-0 cursor-default"
               onClick={() => setBellOpen(false)}
             />
-            <div className="fade-up absolute right-4 top-[76px] z-10 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/15 bg-[#0b0b0b]/80 shadow-[0_30px_80px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:right-6 lg:right-10">
+            <div className="fade-up absolute right-3 top-[72px] z-10 w-[min(340px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-white/15 bg-[#0b0b0b]/90 shadow-[0_30px_80px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:right-6 sm:top-[80px] lg:right-10 lg:top-[76px]">
               <div className="px-5 pb-3 pt-4">
                 <p className="text-[15px] font-semibold text-white">New Episodes</p>
-                <p className="mt-0.5 text-[12px] text-neutral-500">From your watchlist this week</p>
+                <p className="mt-0.5 text-[12px] text-white/65">From your watchlist this week</p>
               </div>
               <div className="flex items-center justify-between gap-4 border-t border-white/[0.07] px-5 py-3.5">
                 <div>
                   <p className="text-[13.5px] font-semibold text-white">Device notifications</p>
-                  <p className="mt-0.5 text-[12px] leading-snug text-neutral-500">
-                    {user ? "Episode alerts are on for this device." : "Sign in to get new episode alerts on this device."}
+                  <p className="mt-0.5 text-[12px] leading-snug text-white/65">
+                    {settings.episodeNotifications
+                      ? "Episode alerts are on for this device."
+                      : "Episode alerts are off. Turn them on to see the bell."}
                   </p>
                 </div>
                 <button
@@ -290,18 +326,40 @@ export function SiteHeader() {
                   />
                 </button>
               </div>
-              <div className="border-t border-white/[0.07] px-5 py-4">
-                {watchlistTitles.length > 0 ? (
-                  <ul className="flex flex-col gap-2.5">
-                    {watchlistTitles.map((f) => (
-                      <li key={f!.slug} className="flex items-center justify-between gap-3 text-[13px]">
-                        <span className="truncate font-medium text-white">{f!.title}</span>
-                        <span className="shrink-0 text-[11px] text-neutral-500">New episode out now</span>
+              <div className="border-t border-white/[0.07] px-3 py-3">
+                {watchlistNew.length > 0 ? (
+                  <ul className="flex flex-col gap-0.5">
+                    {watchlistNew.slice(0, 5).map((episode) => (
+                      <li key={`${episode.film.slug}-s${episode.season}e${episode.episode}`}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBellOpen(false);
+                            openPlayer(episode.film, { season: episode.season, episode: episode.episode });
+                          }}
+                          className="flex w-full items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-left transition hover:bg-white/[0.07]"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-[13px] font-medium text-white">
+                              {episode.film.title}
+                            </span>
+                            <span className="block truncate text-[11.5px] text-white/65">
+                              S{episode.season} E{episode.episode} · {episode.episodeName}
+                            </span>
+                          </span>
+                          <Play size={14} className="shrink-0 fill-white text-white" aria-hidden />
+                        </button>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="py-3 text-center text-[13px] text-neutral-500">No unread episode notifications</p>
+                  <p className="px-2 py-4 text-center text-[13px] text-white/65">
+                    {ids.length === 0
+                      ? "Add series to My List to get episode alerts."
+                      : !episodesLoaded
+                        ? "Checking for new episodes…"
+                        : "No new episodes from your watchlist."}
+                  </p>
                 )}
               </div>
             </div>
@@ -309,10 +367,81 @@ export function SiteHeader() {
         ) : null}
       </header>
 
+      {/* Phone "More" sheet: AI, Settings and Notifications live here on
+          small screens, where the top bar only has room for search. */}
+      {moreOpen ? (
+        <>
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setMoreOpen(false)}
+            className="modal-backdrop-in fixed inset-0 z-[60] cursor-default bg-black/60 backdrop-blur-sm sm:hidden"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="More options"
+            className="fade-up fixed inset-x-0 bottom-0 z-[61] rounded-t-[22px] border-t border-white/15 bg-[#0b0b0b]/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-20px_60px_rgba(0,0,0,0.7)] backdrop-blur-2xl sm:hidden"
+          >
+            <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-[10px] bg-white/30" />
+            <div className="flex items-center justify-between px-1 pb-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65">More</p>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                aria-label="Close menu"
+                className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="grid gap-1 pb-1">
+              <Link
+                href="/ai"
+                onClick={() => setMoreOpen(false)}
+                className="flex h-12 items-center gap-3 rounded-[10px] px-3 text-[15px] font-semibold text-white transition hover:bg-white/[0.07]"
+              >
+                <Sparkles size={18} className="text-sky-300" aria-hidden />
+                Ariia AI
+              </Link>
+              <Link
+                href="/settings"
+                onClick={() => setMoreOpen(false)}
+                className="flex h-12 items-center gap-3 rounded-[10px] px-3 text-[15px] font-semibold text-white transition hover:bg-white/[0.07]"
+              >
+                <Settings size={18} aria-hidden />
+                Settings
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  setBellOpen(true);
+                }}
+                className="flex h-12 items-center gap-3 rounded-[10px] px-3 text-left text-[15px] font-semibold text-white transition hover:bg-white/[0.07]"
+              >
+                <span className="relative grid place-items-center">
+                  <Bell size={18} aria-hidden />
+                  {hasNewEpisodes ? (
+                    <span aria-hidden className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-sky-300" />
+                  ) : null}
+                </span>
+                New episodes
+                {watchlistNew.length > 0 ? (
+                  <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white/80">
+                    {watchlistNew.length}
+                  </span>
+                ) : null}
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
+
       {/* Mobile/tablet floating tab bar — same plain frosted pill as the top nav */}
       <nav
         aria-label="Mobile"
-        className="fixed inset-x-2 bottom-2 z-40 lg:hidden"
+        className="fixed inset-x-3 bottom-3 z-40 lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="relative mx-auto w-full max-w-[400px]">

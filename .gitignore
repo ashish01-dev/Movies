@@ -29,3 +29,6 @@ next-env.d.ts
 .DS_Store
 Thumbs.db
 *.log
+
+# chat export (large, never part of the app)
+liquid-glass-movies-website.json

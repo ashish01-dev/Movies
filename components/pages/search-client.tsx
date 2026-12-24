@@ -165,6 +165,22 @@ export function SearchClient({ films }: { films: Film[] }) {
     inputRef.current?.focus();
   }, [mode]);
 
+  // Keep the typed title query in the URL (?q=) so back/forward and shared
+  // links work. Uses the native history API (no RSC navigation per keystroke).
+  useEffect(() => {
+    if (mode !== "titles") return;
+    const timer = window.setTimeout(() => {
+      const url = new URL(window.location.href);
+      const q = query.trim();
+      if (q) url.searchParams.set("q", q);
+      else url.searchParams.delete("q");
+      if (url.href !== window.location.href) {
+        window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [query, mode]);
+
   // Deep links (navbar AI hub, sweep navigation) land in AI mode via ?mode=ai.
   useEffect(() => {
     if (params.get("mode") === "ai") setMode("ai");
@@ -293,6 +309,16 @@ export function SearchClient({ films }: { films: Film[] }) {
     return [...aiRemote, ...aiList].filter((f) => (seen.has(f.slug) ? false : (seen.add(f.slug), true)));
   }, [aiRemote, aiList]);
 
+  // Highlight only one meaningful keyword, never a whole long sentence.
+  const aiHighlight = useMemo(() => {
+    const stop = new Set(["with", "that", "this", "from", "about", "something", "like", "movie", "movies", "film", "films", "show", "shows", "good", "very"]);
+    const word = aiQuery
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .find((w) => w.length > 3 && !stop.has(w));
+    return word;
+  }, [aiQuery]);
+
   const titleResults = useRemote
     ? remoteFilms.length > 0
       ? remoteFilms
@@ -364,7 +390,7 @@ export function SearchClient({ films }: { films: Film[] }) {
         >
           {question}
         </h1>
-        <p className="mx-auto mt-3 max-w-xl text-[14px] leading-relaxed text-white/55 sm:text-[15px]">
+        <p className="mx-auto mt-3 max-w-xl text-[14px] leading-relaxed text-white/70 sm:text-[15px]">
           Search movies and series, or describe a mood and let Ariia pick tonight&rsquo;s watch.
         </p>
       </header>
@@ -409,67 +435,75 @@ export function SearchClient({ films }: { films: Film[] }) {
         </div>
       </div>
 
-      {/* Pill search bar */}
-      <div className="relative mx-auto mt-5 max-w-[760px]">
-        <div
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute -inset-x-6 -bottom-5 top-3 rounded-full blur-2xl transition-opacity duration-500",
-            mode === "ai"
-              ? "bg-sky-400/20 opacity-80"
-              : "bg-white/[0.09] opacity-70",
-          )}
-        />
-        <div className="relative">
-          <Search
-            size={19}
+      {/* Pill search bar — sticky below the floating header while the intro,
+          mode tabs and chips scroll away, so the field is always in reach. */}
+      <div className="sticky top-[72px] z-[45] -mx-5 mt-5 px-5 pb-3 sm:-mx-8 sm:top-[76px] sm:px-8 lg:-mx-12 lg:top-[80px] lg:px-12">
+        <div className="relative mx-auto max-w-[760px]">
+          <div
+            aria-hidden
             className={cn(
-              "pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 transition-colors",
-              mode === "ai" ? "text-sky-200/80" : "text-white/50",
+              "pointer-events-none absolute -inset-x-5 -bottom-5 top-3 rounded-full blur-2xl transition-opacity duration-500 sm:-inset-x-6",
+              mode === "ai"
+                ? "bg-sky-400/20 opacity-80"
+                : "bg-white/[0.09] opacity-70",
             )}
           />
-          <input
-            ref={inputRef}
-            value={activeValue}
-            onKeyDown={onInputKeyDown}
-            onChange={(e) => setActiveValue(e.target.value)}
-            type="search"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={
-              mode === "ai"
-                ? "Describe the mood… e.g. 'dark crime dramas'"
-                : "Search movies and series…"
-            }
-            aria-label={mode === "ai" ? "Describe what you feel like watching" : "Search"}
-            className={cn(
-              "h-[54px] w-full rounded-full border border-white/25 bg-white/[0.09] pl-[52px] pr-24 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_50px_-14px_rgba(0,0,0,0.75)] outline-none backdrop-blur-xl transition duration-200 placeholder:text-white/40 hover:border-white/35 focus:bg-white/[0.12] sm:h-[58px] sm:text-[16px]",
-              mode === "ai"
-                ? "focus:border-sky-300/60 focus:shadow-[0_0_0_1px_rgba(125,211,252,0.3),0_24px_70px_-20px_rgba(56,189,248,0.45)]"
-                : "focus:border-white/55 focus:shadow-[0_0_0_1px_rgba(255,255,255,0.22),0_24px_60px_-16px_rgba(0,0,0,0.8)]",
-              "[&::-webkit-search-cancel-button]:hidden",
-            )}
+          {/* Soft frosted halo so results sliding underneath stay out of the way. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -inset-x-3 -inset-y-1.5 -z-10 rounded-full bg-black/55 blur-lg"
           />
-          {busy ? (
-            <Loader2
-              size={17}
-              className="absolute right-5 top-1/2 -translate-y-1/2 animate-spin text-white/55"
-              aria-label="Searching"
+          <div className="relative">
+            <Search
+              size={19}
+              className={cn(
+                "pointer-events-none absolute left-5 top-1/2 z-10 -translate-y-1/2 transition-colors",
+                mode === "ai" ? "text-sky-200/80" : "text-white/65",
+              )}
             />
-          ) : hasValue ? (
-            <button
-              type="button"
-              onClick={clearActive}
-              aria-label="Clear search"
-              className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-white/55 transition hover:bg-white/10 hover:text-white"
-            >
-              <X size={16} />
-            </button>
-          ) : (
-            <kbd className="pointer-events-none absolute right-5 top-1/2 hidden h-6 -translate-y-1/2 items-center rounded-md border border-white/[0.12] bg-black/20 px-2 font-mono text-[10px] font-normal text-white/35 sm:inline-flex">
-              /
-            </kbd>
-          )}
+            <input
+              ref={inputRef}
+              value={activeValue}
+              onKeyDown={onInputKeyDown}
+              onChange={(e) => setActiveValue(e.target.value)}
+              type="search"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={
+                mode === "ai"
+                  ? "Describe the mood… e.g. 'dark crime dramas'"
+                  : "Search movies and series…"
+              }
+              aria-label={mode === "ai" ? "Describe what you feel like watching" : "Search"}
+              className={cn(
+                "h-[54px] w-full rounded-full border border-white/25 bg-[#141418]/75 pl-[52px] pr-24 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_50px_-14px_rgba(0,0,0,0.75)] outline-none backdrop-blur-2xl transition duration-200 placeholder:text-white/55 hover:border-white/35 hover:bg-[#18181d]/80 focus:bg-[#1a1a20]/90 sm:h-[58px] sm:text-[16px]",
+                mode === "ai"
+                  ? "focus:border-sky-300/60 focus:shadow-[0_0_0_1px_rgba(125,211,252,0.3),0_24px_70px_-20px_rgba(56,189,248,0.45)]"
+                  : "focus:border-white/55 focus:shadow-[0_0_0_1px_rgba(255,255,255,0.22),0_24px_60px_-16px_rgba(0,0,0,0.8)]",
+                "[&::-webkit-search-cancel-button]:hidden",
+              )}
+            />
+            {busy ? (
+              <Loader2
+                size={17}
+                className="absolute right-5 top-1/2 z-10 -translate-y-1/2 animate-spin text-white/55"
+                aria-label="Searching"
+              />
+            ) : hasValue ? (
+              <button
+                type="button"
+                onClick={clearActive}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-white/55 transition hover:bg-white/10 hover:text-white"
+              >
+                <X size={16} />
+              </button>
+            ) : (
+              <kbd className="pointer-events-none absolute right-5 top-1/2 z-10 hidden h-6 -translate-y-1/2 items-center rounded-md border border-white/[0.12] bg-black/20 px-2 font-mono text-[10px] font-normal text-white/35 sm:inline-flex">
+                /
+              </kbd>
+            )}
+          </div>
         </div>
       </div>
 
@@ -478,7 +512,7 @@ export function SearchClient({ films }: { films: Film[] }) {
         <div className="mx-auto mt-5 flex max-w-4xl flex-col items-center gap-2.5">
           {recents.length > 0 ? (
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <span className="mr-0.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
+              <span className="mr-0.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65">
                 <History size={12} /> Recent
               </span>
               {recents.map((term) => (
@@ -498,14 +532,14 @@ export function SearchClient({ films }: { films: Film[] }) {
                 }}
                 aria-label="Clear recent searches"
                 title="Clear recent searches"
-                className="grid h-8 w-8 place-items-center rounded-full border border-white/[0.08] text-white/40 transition hover:border-white/25 hover:text-white"
+                className="grid h-8 w-8 place-items-center rounded-full border border-white/[0.08] text-white/60 transition hover:border-white/25 hover:text-white"
               >
                 <X size={12} />
               </button>
             </div>
           ) : null}
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="mr-0.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
+            <span className="mr-0.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65">
               <TrendingUp size={12} /> Trending
             </span>
             {trending.slice(0, 6).map((film) => (
@@ -523,17 +557,17 @@ export function SearchClient({ films }: { films: Film[] }) {
             <div>
               <p className="eyebrow">{useRemote ? "Search" : "Browse"}</p>
               <h2 className="mt-1 flex items-center gap-2 text-[20px] text-white sm:text-[23px]">
-                {useRemote ? null : <TrendingUp size={18} className="text-white/45" />}
+                {useRemote ? null : <TrendingUp size={18} className="text-white/65" />}
                 {useRemote
                   ? remoteFilms.length > 0
                     ? `Results for “${trimmedQuery}”`
                     : loading
                       ? "Searching…"
                       : `No results for “${trimmedQuery}”`
-                  : "Trending this week"}
+                  : "Top rated right now"}
               </h2>
             </div>
-            <span className="pb-1 text-[12.5px] text-white/45" aria-live="polite">
+            <span className="pb-1 text-[12.5px] text-white/65" aria-live="polite">
               {useRemote
                 ? remoteFilms.length > 0
                   ? `${remoteTotal || remoteFilms.length} title${(remoteTotal || remoteFilms.length) === 1 ? "" : "s"} found`
@@ -542,7 +576,7 @@ export function SearchClient({ films }: { films: Film[] }) {
                       ? `${localMatches.length} quick match${localMatches.length === 1 ? "" : "es"} in catalog`
                       : "Checking our servers…"
                     : null
-                : `${trending.length} top picks right now`}
+                : `${trending.length} top-rated picks right now`}
             </span>
           </div>
 
@@ -570,7 +604,7 @@ export function SearchClient({ films }: { films: Film[] }) {
                 <SearchX size={23} />
               </span>
               <h3 className="mt-5 text-[20px] text-white">No matches for “{trimmedQuery}”</h3>
-              <p className="mt-2 max-w-md text-[13.5px] leading-relaxed text-white/50">
+              <p className="mt-2 max-w-md text-[13.5px] leading-relaxed text-white/70">
                 Try a shorter title or check the spelling. You can also describe the vibe in AI Search.
               </p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
@@ -654,7 +688,7 @@ export function SearchClient({ films }: { films: Film[] }) {
           </div>
           {aiQuery.trim() ? (
             <>
-              <p className="mt-8 flex items-center justify-center gap-2 text-center text-[13px] text-white/50" aria-live="polite">
+              <p className="mt-8 flex items-center justify-center gap-2 text-center text-[13px] text-white/70" aria-live="polite">
                 {aiLoading ? (
                   <>
                     <Sparkles size={14} className="animate-pulse text-sky-300" />
@@ -679,7 +713,7 @@ export function SearchClient({ films }: { films: Film[] }) {
                     )}
                   >
                     {displayedAi.map((film) => (
-                      <FilmCard key={film.slug} film={film} highlight={aiQuery} />
+                      <FilmCard key={film.slug} film={film} highlight={aiHighlight} />
                     ))}
                   </div>
                 </div>

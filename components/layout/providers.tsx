@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { MediaModalProvider } from "@/components/media/media-modal";
 import { PlayerProvider } from "@/components/player/player-overlay";
@@ -10,11 +10,15 @@ import { Toaster } from "@/components/ui/toaster";
 import { useSettings } from "@/lib/settings";
 import type { Film, SearchItem } from "@/lib/types";
 
+// Apply classes before the browser paints on the client so the glass fallback
+// never flashes on when the Liquid Glass setting is off.
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 /** Applies saved appearance settings once, globally. */
 function SettingsEffects() {
   const settings = useSettings();
 
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     document.documentElement.classList.toggle("reduce-motion", settings.reduceMotion);
     document.documentElement.classList.toggle("no-glass", !settings.liquidGlass);
     document.documentElement.style.setProperty("--accent", settings.accent);

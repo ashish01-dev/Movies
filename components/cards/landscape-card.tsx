@@ -91,7 +91,7 @@ export function LandscapeCard({
           {sub ? <p className="mt-0.5 truncate text-[12.5px] text-white/65">{sub}</p> : null}
         </div>
         {corner ? (
-          <span className="shrink-0 text-[11px] font-medium uppercase tracking-wide text-white/55">{corner}</span>
+          <span className="shrink-0 text-[11px] font-medium uppercase tracking-wide text-white/70">{corner}</span>
         ) : null}
       </div>
 

@@ -91,7 +91,7 @@ export function ListClient({ films }: { films: Film[] }) {
 
   return (
     <div className="shell">
-      <h1 className="text-[38px] font-extrabold tracking-tight text-white sm:text-[44px]">My Lists</h1>
+      <h1 className="text-[34px] font-extrabold tracking-tight text-white sm:text-[44px]">My Lists</h1>
 
       <div className="no-scrollbar mt-7 flex gap-7 overflow-x-auto border-b border-white/[0.08]" role="tablist" aria-label="My lists">
         {tabs.map((t) => {
@@ -147,7 +147,7 @@ export function ListClient({ films }: { films: Film[] }) {
             </p>
             {creating ? (
               <form
-                className="flex items-center gap-2"
+                className="flex w-full flex-wrap items-center gap-2 sm:w-auto"
                 onSubmit={(e) => {
                   e.preventDefault();
                   createFolder();
@@ -159,7 +159,7 @@ export function ListClient({ films }: { films: Film[] }) {
                   onChange={(e) => setFolderName(e.target.value)}
                   placeholder="Folder name"
                   aria-label="Folder name"
-                  className="h-10 w-48 rounded-[10px] border border-white/15 bg-white/[0.05] px-4 text-[13.5px] text-white placeholder:text-neutral-500 outline-none focus:border-white/35"
+                  className="h-10 min-w-0 flex-1 rounded-[10px] border border-white/15 bg-white/[0.05] px-4 text-[13.5px] text-white placeholder:text-neutral-500 outline-none focus:border-white/35 sm:w-48 sm:flex-none"
                 />
                 <button type="submit" className="h-10 rounded-[10px] bg-white px-4 text-[13px] font-semibold text-black transition hover:bg-white/85">
                   Create

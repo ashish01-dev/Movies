@@ -179,6 +179,7 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overscroll-behavior-y: none;
+    overflow-x: clip;
   }
 
   ::selection {
@@ -456,7 +457,9 @@
   }
 }
 
-/* Top-edge progressive blur + fade as content scrolls toward the header. */
+/* Top-edge progressive blur + fade: three stacked blur bands whose masks
+   overlap, plus a gentle dark fade. Always on so content sliding under the
+   floating header softens progressively (iOS-style edge blur). */
 .scroll-blur {
   position: fixed;
   inset-inline: 0;
@@ -464,11 +467,6 @@
   height: 150px;
   z-index: 40;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.scroll-blur.is-active {
   opacity: 1;
 }
 
@@ -479,21 +477,49 @@
 }
 
 .scroll-blur-a {
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 24%, transparent 56%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 24%, transparent 56%);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 20%, transparent 48%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 20%, transparent 48%);
 }
 
 .scroll-blur-b {
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 14%, #000 42%, #000 62%, transparent 96%);
-  mask-image: linear-gradient(to bottom, transparent 14%, #000 42%, #000 62%, transparent 96%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 12%, #000 38%, #000 58%, transparent 84%);
+  mask-image: linear-gradient(to bottom, transparent 12%, #000 38%, #000 58%, transparent 84%);
+}
+
+.scroll-blur-c {
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 42%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 42%, #000 72%, transparent 100%);
 }
 
 .scroll-blur-fade {
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.26) 42%, transparent 100%);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.22) 44%, transparent 100%);
+}
+
+@media (max-width: 639px) {
+  .scroll-blur {
+    height: 112px;
+  }
+
+  .scroll-blur-a {
+    backdrop-filter: blur(12px) saturate(135%);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+  }
+
+  .scroll-blur-b {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .scroll-blur-c {
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
 }
 
 html.has-modal .scroll-blur,
@@ -523,8 +549,67 @@ html.has-modal #app-shell {
   animation: backdrop-in 0.28s ease both;
 }
 
+/* Details sheet motion. Entrance and exit are dedicated keyframe animations
+   rather than an animation->transition handoff: the old modal-in fill state
+   and the new transform can't interpolate across a class swap, which made
+   the sheet snap vertically on close. Both keyframes start/end on the same
+   resting pose and use a monotonic curve (no overshoot bounce). */
+@keyframes media-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.8);
+  }
+}
+
+@keyframes media-sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.8);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0);
+  }
+}
+
+.media-sheet.is-entering {
+  animation: media-sheet-in 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.media-sheet.is-closing {
+  animation: media-sheet-out 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  pointer-events: none;
+}
+
+.media-backdrop {
+  transition:
+    background-color 0.3s ease,
+    backdrop-filter 0.3s ease,
+    -webkit-backdrop-filter 0.3s ease;
+}
+
+.media-backdrop.is-closing {
+  background-color: rgba(0, 0, 0, 0) !important;
+  backdrop-filter: blur(0px) !important;
+  -webkit-backdrop-filter: blur(0px) !important;
+}
+
 .source-sheet {
   animation: modal-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.source-sheet.is-closing {
+  transform: translateY(18px) scale(0.985);
+  opacity: 0;
+  box-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
 }
 
 .row-swap {
@@ -586,7 +671,7 @@ html.has-modal #app-shell {
   }
 
   .modal-in {
-    animation: modal-in 0.35s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+    animation: modal-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   /* Section reveal on scroll (OrderedSections adds .revealed when visible) */
@@ -684,6 +769,20 @@ html.has-modal #app-shell {
   }
 }
 
+/* The rotating hero reads as a moving picture on phones — keep its meta
+   line clean there by hiding the score chips on small / touch screens. */
+.hero-ratings {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .hero-ratings {
+    display: none;
+  }
+}
+
 /* User setting (Settings → Appearance → Liquid Glass Effect off):
    WebGL glass canvases hide, CSS frost takes over on the same hosts. */
 .no-glass canvas:not(.snow-canvas) {
@@ -691,8 +790,34 @@ html.has-modal #app-shell {
 }
 
 .no-glass [data-glass-host] {
-  backdrop-filter: blur(16px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+  backdrop-filter: blur(var(--glass-card-blur, 16px)) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(var(--glass-card-blur, 16px)) saturate(160%) !important;
+}
+
+/* Any surface that started drawing before the setting turned off keeps a
+   solid frosted panel instead of the hidden canvas. */
+.no-glass [data-glass-host][data-glass-ready] {
+  background-color: rgb(40 40 40 / var(--glass-card-tint-dark, 86%)) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  box-shadow: none !important;
+}
+
+.no-glass [data-glass-popup]:not([data-glass-off]) {
+  background-color: rgb(23 23 23 / 0.86) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  backdrop-filter: blur(16px) !important;
+}
+
+.no-glass [data-glass-popup] > [data-glass-card-shadow] {
+  opacity: 1 !important;
+}
+
+/* The popup classes carry dark text until the glass engine sets a tone, so
+   the CSS fallback must set the light text colour itself. */
+.no-glass [data-glass-popup],
+.no-glass [data-glass-popup][data-glass-off] {
+  color: #f5f5f5;
 }
 
 /* User setting (Settings → Appearance → Reduce Motion) */
@@ -712,6 +837,13 @@ h3 {
   font-family: var(--font-display);
   font-weight: 500;
   letter-spacing: -0.01em;
+}
+
+/* One visible focus ring for keyboard users everywhere (unlayered so it
+   also beats Tailwind's outline-none on inputs and selects). */
+:where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.88);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

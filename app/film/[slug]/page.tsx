@@ -157,13 +157,13 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
     },
     {
       q: "Which quality and formats?",
-      a: `${film.quality ?? "HD"} presentation with 5.1 surround where the source allows, English subtitles, and resume-points across devices once accounts sync.`,
+      a: `${film.quality ?? "HD"} streaming quality where the source allows. Subtitle language and preferred quality follow your choices in Settings and inside the player.`,
     },
     {
       q: "Can I download or take it offline?",
       a: isOpenShort
         ? `Yes — as a Creative Commons release (${film.license}) you can download, share and remix ${film.title} with attribution.`
-        : "Offline downloads land with the streaming server. On this device today, My List and your ratings are saved in your browser.",
+        : "Downloads are not available for this title yet. Press Play to stream it now, and save it to My List to find it again on this device.",
     },
   ];
 

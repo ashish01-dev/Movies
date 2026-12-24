@@ -22,7 +22,7 @@ export function RatingChips({
       <span key="tmdb" className="inline-flex items-center gap-1.5" title="TMDB user score">
         <span className="rounded-[4px] bg-[#01b4e4] px-1 py-px text-[8px] font-black tracking-wide text-white">TMDB</span>
         {r.tmdb.toFixed(1)}
-        <span className="font-medium text-white/50">/10</span>
+        <span className="font-medium text-white/65">/10</span>
       </span>,
     );
   }
@@ -31,7 +31,7 @@ export function RatingChips({
       <span key="imdb" className="inline-flex items-center gap-1.5" title="IMDb rating">
         <span className="rounded-[4px] bg-[#f5c518] px-1 py-px text-[8px] font-black tracking-wide text-black">IMDb</span>
         {r.imdb.toFixed(1)}
-        <span className="font-medium text-white/50">/10</span>
+        <span className="font-medium text-white/65">/10</span>
       </span>,
     );
   }

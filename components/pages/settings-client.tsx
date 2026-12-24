@@ -75,10 +75,10 @@ function SwitchBtn({ checked, onChange, label }: { checked: boolean; onChange: (
 
 function Row({ label, desc, children }: { label: string; desc?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-5 py-4">
+    <div className="flex flex-col items-start gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
       <div className="min-w-0">
         <p className="text-[15px] font-medium text-white">{label}</p>
-        {desc ? <p className="mt-0.5 text-[13px] leading-snug text-neutral-500">{desc}</p> : null}
+        {desc ? <p className="mt-0.5 text-[13px] leading-snug text-neutral-400">{desc}</p> : null}
       </div>
       <div className="shrink-0">{children}</div>
     </div>
@@ -119,11 +119,9 @@ function SelectPill({
 }
 
 export function SettingsClient() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, supabaseReady } = useAuth();
   const settings = useSettings();
   const [tab, setTab] = useState<Tab>("playback");
-  const [serverUrl, setServerUrl] = useState<string | null>(null);
-  const [tmdbKey, setTmdbKey] = useState<string | null>(null);
   const [geminiKey, setGeminiKey] = useState<string | null>(null);
 
   const layout: HomeSectionSetting[] = HOME_SECTIONS.map(
@@ -145,7 +143,9 @@ export function SettingsClient() {
   };
 
   const clearHistory = () => {
+    let backup: string | null = null;
     try {
+      backup = window.localStorage.getItem("nocturne:progress:v1");
       window.localStorage.removeItem("nocturne:progress:v1");
     } catch {
       // ignore
@@ -153,10 +153,20 @@ export function SettingsClient() {
     window.dispatchEvent(new Event(PROGRESS_EVENT));
     toast.success("Watch history cleared", {
       description: "Continue watching is empty now.",
-      action: {
-        label: "Undo",
-        onClick: () => toast("History restore needs the TV sync_backup — coming with accounts."),
-      },
+      action: backup
+        ? {
+            label: "Undo",
+            onClick: () => {
+              try {
+                window.localStorage.setItem("nocturne:progress:v1", backup as string);
+              } catch {
+                // ignore
+              }
+              window.dispatchEvent(new Event(PROGRESS_EVENT));
+              toast("Watch history restored", { description: "Continue watching is back." });
+            },
+          }
+        : undefined,
     });
   };
 
@@ -185,8 +195,14 @@ export function SettingsClient() {
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[16px] font-semibold text-white">{user ? user.name : "Not signed in"}</p>
-          <p className="truncate text-[13px] text-neutral-500">
-            {user ? `@${user.email.split("@")[0]} · saved on this device` : "Saved on this device only. Sign in to sync"}
+          <p className="text-[13px] leading-snug text-neutral-400">
+            {user
+              ? supabaseReady
+                ? `@${user.email.split("@")[0]} · synced with your account`
+                : `@${user.email.split("@")[0]} · demo, this device only`
+              : supabaseReady
+                ? "Saved on this device. Sign in to sync"
+                : "Demo mode: saved on this device"}
           </p>
         </div>
         {user ? (
@@ -224,11 +240,11 @@ export function SettingsClient() {
               aria-selected={active}
               onClick={() => setTab(t.value)}
               className={cn(
-                "inline-flex h-10 shrink-0 items-center gap-2 rounded-[10px] px-4 text-[14px] font-medium transition duration-200",
-                active ? "bg-white/[0.14] text-white" : "text-white/55 hover:text-white",
+                "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-medium transition duration-200 sm:gap-2 sm:px-4 sm:text-[14px]",
+                active ? "bg-white/[0.14] text-white" : "text-white/70 hover:text-white",
               )}
             >
-              <Icon size={16} />
+              <Icon size={15} className="sm:h-4 sm:w-4" />
               {t.label}
             </button>
           );
@@ -258,12 +274,6 @@ export function SettingsClient() {
             </Row>
             <Row label="Auto Next Episode" desc="Automatically play the next episode when one ends">
               <SwitchBtn label="Auto next episode" checked={settings.autoNext} onChange={(v) => updateSettings({ autoNext: v })} />
-            </Row>
-            <Row label="Disable Advertisements" desc="Remove advertisements">
-              <SwitchBtn label="Disable advertisements" checked={settings.disableAds} onChange={(v) => updateSettings({ disableAds: v })} />
-            </Row>
-            <Row label="Skip Intro Automatically" desc="Automatically skip intro sequences when detected">
-              <SwitchBtn label="Skip intro automatically" checked={settings.skipIntro} onChange={(v) => updateSettings({ skipIntro: v })} />
             </Row>
             <Row label="Prefer Fastest Server" desc="Try the fastest server (Vela) first for quicker starts; others are used automatically if it's unavailable">
               <SwitchBtn label="Prefer fastest server" checked={settings.prioritizeServer} onChange={(v) => updateSettings({ prioritizeServer: v })} />
@@ -416,50 +426,6 @@ export function SettingsClient() {
           <h2 className="pt-4 text-[20px] font-semibold text-white">Integrations</h2>
           <p className="text-[13px] text-neutral-500">Connect external services to enhance your experience</p>
           <div className="flex flex-col gap-5 py-5">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="settings-server" className="text-[15px] font-medium text-white">Streaming Server URL</label>
-              <p className="text-[13px] text-neutral-500">Your playing server base URL (used once streaming is wired in)</p>
-              <input
-                id="settings-server"
-                type="url"
-                defaultValue={settings.serverUrl}
-                onChange={(e) => setServerUrl(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                }}
-                onBlur={() => {
-                  if (serverUrl !== null) {
-                    updateSettings({ serverUrl: serverUrl.trim().replace(/\/+$/, "") });
-                    toast.success("Server URL saved");
-                  }
-                }}
-                placeholder="https://your-server.example.com"
-                className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 text-[14px] text-white placeholder:text-neutral-500 outline-none transition focus:border-white/35"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="settings-tmdb" className="text-[15px] font-medium text-white">Server API Key</label>
-              <p className="text-[13px] text-neutral-500">Refreshes posters, cast and ratings automatically when set</p>
-              <input
-                id="settings-tmdb"
-                type="password"
-                defaultValue={settings.tmdbKey}
-                onChange={(e) => setTmdbKey(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                }}
-                onBlur={() => {
-                  if (tmdbKey !== null) {
-                    updateSettings({ tmdbKey });
-                    toast.success("API key saved");
-                  }
-                }}
-                placeholder="Paste your API key"
-                autoComplete="off"
-                className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 text-[14px] text-white placeholder:text-neutral-500 outline-none transition focus:border-white/35"
-              />
-              <p className="text-[12px] text-neutral-600">Saved on this device only.</p>
-            </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="settings-gemini" className="text-[15px] font-medium text-white">Gemini API Key</label>
               <p className="text-[13px] text-neutral-500">Powers Ariia&rsquo;s plot understanding in AI Search and For You. Without it, on-device matching is used.</p>

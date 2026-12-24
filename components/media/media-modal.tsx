@@ -73,20 +73,24 @@ export function MediaModalProvider({ films, children }: { films: Film[]; childre
     recordClick(next);
   }, []);
 
-  // Smooth exit first (fade + sink), then unmount — like Shuttle's sheet.
+  // Smooth exit first (fade + sink + shadow fade), then unmount — like
+  // Shuttle's sheet. The page shell stays receded until the sheet is gone.
+  // Wait slightly longer than the 340ms exit animation so the sheet never
+  // unmounts on its final frame (which reads as a vertical snap).
   const close = useCallback(() => {
+    window.clearTimeout(timerRef.current);
     setClosing(true);
     timerRef.current = window.setTimeout(() => {
       setSlug(null);
       setClosing(false);
-    }, 210);
+    }, 380);
   }, []);
 
   // Push the page shell back while the details sheet is open. The scale
   // origin is pinned to the current viewport centre (in document pixels) so
   // the recede always hugs what the viewer is looking at, even mid-scroll.
   useEffect(() => {
-    if (!slug || closing) return;
+    if (!slug) return;
     const root = document.documentElement;
     root.style.setProperty("--push-origin", `${Math.round(window.scrollY + window.innerHeight / 2)}px`);
     root.classList.add("has-modal");
@@ -94,7 +98,7 @@ export function MediaModalProvider({ films, children }: { films: Film[]; childre
       root.classList.remove("has-modal");
       root.style.removeProperty("--push-origin");
     };
-  }, [slug, closing]);
+  }, [slug]);
 
   const value = useMemo(() => ({ open }), [open]);
 
@@ -240,14 +244,17 @@ function MediaModal({
         type="button"
         aria-label="Close details"
         onClick={onClose}
-        className={cn("absolute inset-0 cursor-default backdrop-blur-[2px] transition-colors duration-200", closing ? "bg-black/0" : "bg-black/75")}
+        className={cn(
+          "media-backdrop absolute inset-0 cursor-default bg-black/75 backdrop-blur-[2px]",
+          closing && "is-closing",
+        )}
       />
       <div className="pointer-events-none absolute inset-0 flex items-end justify-center p-0 sm:items-start sm:p-6">
         <div
           ref={panelRef}
           className={cn(
-            "pointer-events-auto relative max-h-[92dvh] w-full max-w-[1000px] overflow-y-auto rounded-t-[22px] bg-[#050505] shadow-[0_40px_120px_rgba(0,0,0,0.8)] ring-1 ring-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-h-[calc(100dvh-3rem)] sm:rounded-[22px]",
-            closing ? "translate-y-3 scale-[0.985] opacity-0 transition-all duration-200" : "modal-in",
+            "media-sheet pointer-events-auto relative max-h-[92dvh] w-full max-w-[1000px] overflow-y-auto rounded-t-[22px] bg-[#050505] shadow-[0_40px_120px_rgba(0,0,0,0.8)] ring-1 ring-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-h-[calc(100dvh-3rem)] sm:rounded-[22px]",
+            closing ? "is-closing" : "is-entering",
           )}
         >
           <div aria-hidden className="sticky top-0 z-20 flex justify-center pt-2.5 sm:hidden">
@@ -311,12 +318,6 @@ function MediaModal({
                 ))}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 [text-shadow:0_2px_10px_rgba(0,0,0,0.8)]">
-                {hasRatings(getRatings(film)) ? (
-                  <>
-                    <RatingChips film={film} />
-                    <span aria-hidden className="text-white/40">•</span>
-                  </>
-                ) : null}
                 <span className="text-[13px] font-semibold text-white">{film.year}</span>
                 <span aria-hidden className="text-white/40">•</span>
                 <span className="text-[13px] font-semibold text-white">
@@ -334,7 +335,7 @@ function MediaModal({
                     openPlayer(film);
                   }}
                   aria-label={`Play ${film.title}`}
-                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-white/25 bg-black/60 px-4 text-[14px] font-semibold text-white backdrop-blur-md transition hover:border-white/60 hover:bg-black/80 active:scale-[0.98] sm:h-11 sm:px-6 sm:text-[15px]"
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-white bg-white px-4 text-[14px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98] sm:h-11 sm:px-6 sm:text-[15px]"
                 >
                   <Play size={16} className="fill-current" />
                   {isSeries ? "Play S1 E1" : "Play"}
@@ -394,6 +395,11 @@ function MediaModal({
           </div>
 
           <div className="px-4 pb-10 sm:px-8">
+            {hasRatings(getRatings(film)) ? (
+              <div className="flex flex-wrap items-center pb-3 pt-4 sm:pt-5">
+                <RatingChips film={film} />
+              </div>
+            ) : null}
             <p className="max-w-3xl text-[14px] leading-relaxed text-neutral-300 sm:text-[15px]">
               <Spoiler>{film.longSynopsis ?? film.synopsis}</Spoiler>
             </p>
@@ -518,7 +524,7 @@ function MediaModal({
 
             <section className="mt-10" aria-label="More like this">
               <h3 className="section-title text-[20px] font-semibold text-white">More like this</h3>
-              <div className="mt-5 grid grid-cols-3 gap-x-2.5 gap-y-6 sm:grid-cols-4 sm:gap-3.5 lg:grid-cols-6">
+              <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 min-[420px]:grid-cols-3 sm:grid-cols-4 sm:gap-3.5 lg:grid-cols-6">
                 {related.slice(0, 12).map((rel) => (
                   <FilmCard key={rel.slug} film={rel} />
                 ))}

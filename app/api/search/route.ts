@@ -15,7 +15,8 @@ export const runtime = "nodejs";
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const q = (searchParams.get("q") ?? "").trim();
+  // Cap query length so a huge string cannot be forwarded to Gemini/TMDB.
+  const q = (searchParams.get("q") ?? "").trim().slice(0, 300);
   const rawType = searchParams.get("type");
   const type = rawType === "people" ? "people" : rawType === "ai" ? "ai" : "titles";
   const page = Math.max(1, Math.min(10, Number(searchParams.get("page") ?? "1") || 1));
@@ -25,6 +26,11 @@ export async function GET(request: Request) {
   }
   const limited = rateLimitResponse(request, "search", 90);
   if (limited) return limited;
+  if (type === "ai") {
+    // AI Search may spend the server Gemini key: much tighter per-IP limit.
+    const limitedAi = rateLimitResponse(request, "ai-search", 12);
+    if (limitedAi) return limitedAi;
+  }
   if (!hasTmdbCredentials()) {
     return NextResponse.json({ error: "Search is not configured" }, { status: 503 });
   }

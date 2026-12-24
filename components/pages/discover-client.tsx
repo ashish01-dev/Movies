@@ -157,9 +157,9 @@ export function DiscoverClient({ films }: { films: Film[] }) {
   return (
     <div className="shell">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[38px] font-extrabold tracking-tight text-white sm:text-[44px]">Discover</h1>
-        <div className="flex items-center gap-2.5">
-          <div className="flex rounded-[10px] border border-white/10 bg-white/[0.04] p-1" role="tablist" aria-label="Discover type">
+        <h1 className="text-[34px] font-extrabold tracking-tight text-white sm:text-[44px]">Discover</h1>
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+          <div className="no-scrollbar flex max-w-full overflow-x-auto rounded-[10px] border border-white/10 bg-white/[0.04] p-1" role="tablist" aria-label="Discover type">
             {(
               [
                 { value: "movie", label: "Movies" },
@@ -177,8 +177,8 @@ export function DiscoverClient({ films }: { films: Film[] }) {
                   setActiveCollection(null);
                 }}
                 className={cn(
-                  "rounded-[10px] px-4 py-2 text-[14px] font-medium transition duration-200",
-                  tab === t.value ? "bg-white/[0.16] text-white" : "text-white/55 hover:text-white",
+                  "shrink-0 rounded-[10px] px-3.5 py-2 text-[13.5px] font-medium transition duration-200 sm:px-4 sm:text-[14px]",
+                  tab === t.value ? "bg-white/[0.16] text-white" : "text-white/70 hover:text-white",
                 )}
               >
                 {t.label}
@@ -188,7 +188,7 @@ export function DiscoverClient({ films }: { films: Film[] }) {
           <button
             type="button"
             onClick={surprise}
-            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-white/15 bg-white/[0.04] px-4 text-[14px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08] active:scale-[0.98]"
+            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-white/15 bg-white/[0.04] px-4 text-[13.5px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08] active:scale-[0.98] sm:text-[14px]"
           >
             <Shuffle size={16} /> Surprise me
           </button>

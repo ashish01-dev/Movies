@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { Volume2, VolumeX } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AmbientBackdrop } from "@/components/layout/ambient-backdrop";
 import { FilmActions } from "@/components/media/film-actions";
@@ -71,6 +72,7 @@ function pickBackgroundVideo(videos: FilmVideo[] | undefined): FilmVideo | undef
  * no trailer or the viewer prefers reduced motion.
  */
 export function FilmDetailHero({ film }: { film: Film }) {
+  const router = useRouter();
   const isSeries = film.contentKind === "series";
   const video = useMemo(() => pickBackgroundVideo(film.videos), [film.videos]);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -83,7 +85,12 @@ export function FilmDetailHero({ film }: { film: Film }) {
   // Mount the muted, looping trailer behind the hero copy.
   useEffect(() => {
     if (!video?.key) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.classList.contains("reduce-motion")
+    ) {
+      return;
+    }
     let cancelled = false;
     let cleanup: (() => void) | undefined;
     const container = hostRef.current;
@@ -185,11 +192,14 @@ export function FilmDetailHero({ film }: { film: Film }) {
   }, [video?.key]);
 
   // While the trailer plays, the text block softly hides and returns on any
-  // pointer movement (7movies behaviour).
+  // pointer movement (7movies behaviour). Touch screens keep the text visible
+  // because there is no hover to bring it back reliably.
   const wakeMeta = useCallback(() => {
     window.clearTimeout(hideTimer.current);
     setMetaHidden(false);
     if (!trailerReady) return;
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!finePointer) return;
     hideTimer.current = window.setTimeout(() => setMetaHidden(true), 4500);
   }, [trailerReady]);
 
@@ -234,7 +244,7 @@ export function FilmDetailHero({ film }: { film: Film }) {
     <>
       <AmbientBackdrop src={backdropOf(film)} />
       <section
-        className="relative isolate flex h-[100dvh] min-h-[620px] items-end overflow-hidden"
+        className="relative isolate flex h-[100svh] min-h-[560px] items-end overflow-hidden sm:h-[100dvh] sm:min-h-[620px]"
         onPointerMove={wakeMeta}
         onPointerDown={wakeMeta}
       >
@@ -260,19 +270,32 @@ export function FilmDetailHero({ film }: { film: Film }) {
           />
         </div>
 
+        <button
+          type="button"
+          onClick={() => {
+            if (window.history.length > 1) router.back();
+            else router.push("/");
+          }}
+          aria-label="Go back"
+          className="absolute left-4 top-[72px] z-20 inline-flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-3.5 text-[13px] font-semibold text-white backdrop-blur-md transition hover:border-white/50 hover:bg-black/70 active:scale-95 sm:left-8 sm:top-[88px]"
+        >
+          <ArrowLeft size={16} />
+          Back
+        </button>
+
         {video?.key ? (
           <button
             type="button"
             onClick={toggleSound}
             aria-label={muted ? "Unmute trailer" : "Mute trailer"}
             title={muted ? "Unmute trailer" : "Mute trailer"}
-            className="absolute right-5 top-[88px] z-20 grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-md transition hover:border-white/50 hover:bg-black/70 sm:right-8"
+            className="absolute right-5 top-[72px] z-20 grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-md transition hover:border-white/50 hover:bg-black/70 sm:right-8 sm:top-[88px]"
           >
             {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
           </button>
         ) : null}
 
-        <div className="relative z-10 w-full pb-14 pt-32 sm:pb-16">
+        <div className="relative z-10 w-full pb-24 pt-28 sm:pb-16 sm:pt-32">
           <div className="shell">
             <div className="max-w-[min(600px,94vw)] sm:max-w-[min(600px,52vw)] [text-shadow:0_1px_14px_rgba(0,0,0,0.75)]">
               <h1 className="sr-only">{film.title}</h1>
@@ -321,7 +344,7 @@ export function FilmDetailHero({ film }: { film: Film }) {
                   <p className="mt-2.5 flex flex-wrap items-center gap-x-2.5 text-[15px] font-semibold text-white">
                     {film.genres.slice(0, 4).map((g, i) => (
                       <span key={g} className="inline-flex items-center gap-2.5">
-                        {i > 0 ? <span aria-hidden className="text-white/55">•</span> : null}
+                        {i > 0 ? <span aria-hidden className="text-white/70">•</span> : null}
                         {g}
                       </span>
                     ))}

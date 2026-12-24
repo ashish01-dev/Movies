@@ -5,14 +5,20 @@ import type { Film } from "@/lib/types";
  * only one wired to our resume/quality postMessage bridge); the rest are
  * verified TMDB-id embeds usable as fallbacks when the user picks another
  * source from the Play chooser.
+ *
+ * Sources are re-checked against real playback before they are added.
+ * Removed after failing the December 2026 check: CineSrc (stuck on
+ * "Fetching media", no stream returned, pop-under ad), VidFast (pop-up ad),
+ * VidLink (pop-up ad on every click, refuses sandbox), 2Embed (bot wall),
+ * old VidSrc.me (now only a redirect shell).
  */
 export type EmbedSourceId =
   | "vidrift"
-  | "cinesrc"
-  | "vidfast"
-  | "vidlink"
+  | "anthra"
+  | "vidy"
+  | "vidnest"
+  | "nxsha"
   | "embedwave"
-  | "2embed"
   | "vidsrc";
 
 export interface EmbedSourceMeta {
@@ -22,51 +28,61 @@ export interface EmbedSourceMeta {
   default?: boolean;
   /** iframe origin(s) — must also be allowed in the CSP frame-src. */
   origins: string[];
+  /**
+   * True when the player works inside an iframe sandbox. The sandbox omits
+   * allow-popups and allow-top-navigation, so pop-up ads and top-page
+   * redirects are blocked.
+   */
+  sandboxed?: boolean;
 }
 
 export const EMBED_SOURCES: EmbedSourceMeta[] = [
   {
     id: "vidrift",
     name: "Vidrift",
-    hint: "Default · fastest · ad-free first click",
+    hint: "Default · fastest · Ad-free",
     default: true,
     origins: ["https://embed.vidrift.net"],
   },
   {
-    id: "cinesrc",
-    name: "CineSrc",
-    hint: "TMDB-powered · minimal ads",
-    origins: ["https://cinesrc.st"],
+    id: "anthra",
+    name: "Anthra",
+    hint: "4K · clean player",
+    origins: ["https://player.anthra.to"],
+    sandboxed: true,
   },
   {
-    id: "vidfast",
-    name: "VidFast",
-    hint: "Fast multi-source failover",
-    origins: ["https://vidfast.pro"],
+    id: "vidy",
+    name: "VidY",
+    hint: "4K · multiple servers",
+    origins: ["https://www.vidy.st"],
   },
   {
-    id: "vidlink",
-    name: "VidLink",
-    hint: "Multiple backup servers",
-    origins: ["https://vidlink.pro"],
+    id: "vidnest",
+    name: "VidNext",
+    hint: "Fast · clean player",
+    origins: ["https://vidnest.pro"],
+    sandboxed: true,
+  },
+  {
+    id: "nxsha",
+    name: "Nxsha",
+    hint: "Multi-server backup",
+    origins: ["https://web.nxsha.app"],
+    sandboxed: true,
   },
   {
     id: "embedwave",
     name: "EmbedWave",
-    hint: "Alternative library",
+    hint: "Backup with server list",
     origins: ["https://embedwave.cc"],
-  },
-  {
-    id: "2embed",
-    name: "2Embed",
-    hint: "Backup catalog",
-    origins: ["https://www.2embed.cc"],
+    sandboxed: true,
   },
   {
     id: "vidsrc",
     name: "VidSrc",
-    hint: "Backup catalog",
-    origins: ["https://vidsrc.me"],
+    hint: "Large backup catalog",
+    origins: ["https://vidsrc.mov", "https://vidsrc.sh"],
   },
 ];
 
@@ -114,30 +130,30 @@ export function buildEmbedUrl(
   const isMovie = kind === "movie";
 
   switch (source) {
-    case "cinesrc":
+    case "anthra":
       return isMovie
-        ? `https://cinesrc.st/embed/movie/${id}`
-        : `https://cinesrc.st/embed/tv/${id}?s=${season}&e=${episode}`;
-    case "vidfast":
+        ? `https://player.anthra.to/movie/${id}`
+        : `https://player.anthra.to/tv/${id}/${season}/${episode}`;
+    case "vidy":
       return isMovie
-        ? `https://vidfast.pro/movie/${id}?autoPlay=true`
-        : `https://vidfast.pro/tv/${id}/${season}/${episode}?autoPlay=true`;
-    case "vidlink":
+        ? `https://www.vidy.st/movie/${id}`
+        : `https://www.vidy.st/tv/${id}/${season}/${episode}`;
+    case "vidnest":
       return isMovie
-        ? `https://vidlink.pro/movie/${id}`
-        : `https://vidlink.pro/tv/${id}/${season}/${episode}`;
+        ? `https://vidnest.pro/movie/${id}`
+        : `https://vidnest.pro/tv/${id}/${season}/${episode}`;
+    case "nxsha":
+      return isMovie
+        ? `https://web.nxsha.app/embed/movie/${id}`
+        : `https://web.nxsha.app/embed/tv/${id}/${season}/${episode}`;
     case "embedwave":
       return isMovie
         ? `https://embedwave.cc/embed/movie/${id}`
         : `https://embedwave.cc/embed/tv/${id}/${season}/${episode}`;
-    case "2embed":
-      return isMovie
-        ? `https://www.2embed.cc/embed/${id}`
-        : `https://www.2embed.cc/embedtv/${id}&s=${season}&e=${episode}`;
     case "vidsrc":
       return isMovie
-        ? `https://vidsrc.me/embed/movie?tmdb=${id}`
-        : `https://vidsrc.me/embed/tv?tmdb=${id}&season=${season}&episode=${episode}`;
+        ? `https://vidsrc.mov/embed/movie/${id}`
+        : `https://vidsrc.mov/embed/tv/${id}/${season}/${episode}`;
     case "vidrift":
     default: {
       const base = isMovie

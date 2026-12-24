@@ -32,8 +32,16 @@ function readUser(): AuthUser | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as AuthUser;
-    return parsed?.email ? parsed : null;
+    const parsed = JSON.parse(raw) as Partial<AuthUser> | null;
+    if (!parsed || typeof parsed.email !== "string" || typeof parsed.name !== "string") return null;
+    const email = parsed.email.trim().slice(0, 200);
+    const name = parsed.name.trim().slice(0, 80);
+    if (!email || !name) return null;
+    return {
+      name,
+      email,
+      provider: parsed.provider === "supabase" ? "supabase" : "local",
+    };
   } catch {
     return null;
   }
@@ -109,8 +117,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [applySupabaseSession]);
 
   const signIn = useCallback((next: AuthUser) => {
-    setUser(next);
-    storeUser(next);
+    const safe: AuthUser = { ...next, provider: next.provider ?? "local" };
+    setUser(safe);
+    storeUser(safe);
   }, []);
 
   const signOut = useCallback(() => {

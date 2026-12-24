@@ -9,11 +9,17 @@ import { NextResponse } from "next/server";
 const buckets = new Map<string, number[]>();
 
 function clientIp(request: Request): string {
-  return (
-    request.headers.get("cf-connecting-ip") ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown"
-  );
+  // Cloudflare sets cf-connecting-ip itself and clients cannot spoof it.
+  const cf = request.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf;
+  // Only trust a forwarding header when an operator explicitly says the app
+  // sits behind a trusted proxy (self-hosted setups). Otherwise treat the
+  // client as unknown instead of letting a spoofed x-forwarded-for bypass limits.
+  if (process.env.TRUST_PROXY === "1") {
+    const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    if (forwarded) return forwarded;
+  }
+  return "unknown";
 }
 
 /** Returns a 429 response when over the limit, otherwise null. */

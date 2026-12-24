@@ -57,9 +57,9 @@ export function SiteFooter() {
 
         <div className="mt-12 border-t border-white/[0.06] pt-6 text-[11.5px] leading-relaxed text-neutral-500">
           <p className="max-w-2xl">
-            Amovies is a demo front-end and does not host any media files — titles link to third-party
-            services. The open-cinema shorts stream under Creative Commons licences; all other metadata is
-            illustrative until our servers are wired in.
+            Amovies does not host any media files — titles play through third-party sources. The
+            open-cinema shorts stream under Creative Commons licences; title metadata and artwork
+            come from TMDB.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
             <span>© {new Date().getFullYear()} Amovies</span>
@@ -67,7 +67,7 @@ export function SiteFooter() {
             <Link href="/settings" className="transition hover:text-white">Settings</Link>
           </div>
         </div>
-        <div className="h-20 lg:hidden" aria-hidden />
+        <div className="h-20 lg:hidden" style={{ height: "calc(5rem + env(safe-area-inset-bottom))" }} aria-hidden />
       </div>
     </footer>
   );

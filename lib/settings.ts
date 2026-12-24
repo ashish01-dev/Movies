@@ -58,7 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   seasonalTheme: "Auto",
   snowfall: false,
   episodeNotifications: true,
-  liquidGlass: true,
+  liquidGlass: false,
   homeLayout: HOME_SECTIONS.map((s) => ({ id: s.id, hidden: false })),
   subtitlesEnabled: true,
   subtitleLang: "English",

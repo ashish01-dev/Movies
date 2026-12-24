@@ -40,8 +40,8 @@ export function usePlayer() {
 /**
  * In-screen player: Play anywhere (hero, cards, modal, detail page) opens
  * this fullscreen overlay instead of navigating. For TMDB titles a quick
- * source chooser appears first (Vidrift default, plus CineSrc and other
- * verified embed fallbacks); open-cinema shorts stream straight into the
+ * source chooser appears first (Vidrift default, plus verified embed
+ * fallbacks); open-cinema shorts stream straight into the
  * built-in player shell. The screen is the video only — no chrome of ours.
  * Opening it closes whatever was open (e.g. the Media Details modal).
  * The /watch/[slug] route still works for direct links.
@@ -83,7 +83,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     timerRef.current = window.setTimeout(() => {
       setFilm(null);
       setClosing(false);
-    }, 190);
+    }, 300);
   }, []);
 
   const cancelPending = useCallback(() => setPending(null), []);
@@ -191,7 +191,7 @@ function SourceChooser({
         onClick={onClose}
         className="modal-backdrop-in absolute inset-0 cursor-default bg-black/80 backdrop-blur-sm"
       />
-      <div className="source-sheet relative w-full max-w-[560px] overflow-hidden rounded-t-[22px] border border-white/10 bg-[#09090b] shadow-[0_40px_120px_rgba(0,0,0,0.85)] sm:rounded-[22px]">
+      <div className="source-sheet media-sheet relative w-full max-w-[560px] overflow-hidden rounded-t-[22px] border border-white/10 bg-[#09090b] shadow-[0_40px_120px_rgba(0,0,0,0.85)] sm:rounded-[22px]">
         <div className="relative h-28 overflow-hidden sm:h-32">
           <Image
             src={backdrop}
@@ -211,11 +211,11 @@ function SourceChooser({
             <X size={17} />
           </button>
           <div className="absolute inset-x-0 bottom-0 px-5 pb-4 sm:px-6">
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-white/50">
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-white/65">
               Choose a source
             </p>
             <h2 className="mt-0.5 truncate text-[20px] font-semibold tracking-tight text-white">{film.title}</h2>
-            <p className="text-[12.5px] text-white/55">
+            <p className="text-[12.5px] text-white/70">
               {isSeries ? `Season ${season} · Episode ${episode}` : `${film.year} · Movie`}
             </p>
           </div>
@@ -254,7 +254,7 @@ function SourceChooser({
                     </span>
                   ) : null}
                 </span>
-                <span className="mt-0.5 block truncate text-[12px] text-white/50">{item.hint}</span>
+                <span className="mt-0.5 block truncate text-[12px] text-white/65">{item.hint}</span>
               </span>
               <Play
                 size={15}
@@ -265,8 +265,8 @@ function SourceChooser({
               />
             </button>
           ))}
-          <p className="px-1 pt-1.5 text-[11px] leading-relaxed text-white/40">
-            Vidrift is the default player. Other sources are third-party embeds and may show their own ads.
+          <p className="px-1 pt-1.5 text-[11px] leading-relaxed text-white/60">
+            Vidrift is the default player and is ad-free. Backup sources are third-party players; Pop-ups are blocked where the player allows it.
           </p>
         </div>
       </div>

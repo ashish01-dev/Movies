@@ -15,7 +15,9 @@ if (process.env.NODE_ENV === "production" && !envSecret) {
   );
 }
 
-export const MEDIA_TTL_SECONDS = 60 * 60 * 6;
+// Short-lived signed media links: one hour instead of six. (Only local
+// self-hosted media uses these; the open-cinema shorts stream from archive.org.)
+export const MEDIA_TTL_SECONDS = 60 * 60;
 
 function normalizeRelative(input: string) {
   return input

@@ -54,7 +54,7 @@ export function ScrollRow({
         {href ? (
           <Link
             href={href}
-            className="group/link inline-flex shrink-0 items-center gap-0.5 text-[13px] font-medium text-white/55 transition-colors hover:text-white"
+            className="group/link inline-flex shrink-0 items-center gap-0.5 text-[13px] font-medium text-white/70 transition-colors hover:text-white"
           >
             View all
             <ChevronRight size={15} className="transition-transform duration-200 group-hover/link:translate-x-0.5" />

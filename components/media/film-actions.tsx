@@ -27,12 +27,12 @@ export function FilmActions({ film }: { film: Film }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
         <button
           type="button"
           onClick={() => openPlayer(film)}
           aria-label={`Play ${film.title}`}
-          className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-white px-7 text-[15px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98]"
+          className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-white px-5 text-[14px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98] sm:h-12 sm:px-7 sm:text-[15px]"
         >
           <Play size={17} className="fill-current" />
           {isSeries ? "Play S1 E1" : "Play"}
@@ -41,7 +41,7 @@ export function FilmActions({ film }: { film: Film }) {
         <button
           type="button"
           onClick={() => setTrailerOpen(true)}
-          className="inline-flex h-12 items-center gap-2 rounded-[10px] border border-white/30 bg-black/35 px-6 text-[15px] font-semibold text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-[0.98]"
+          className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-white/30 bg-black/35 px-4 text-[14px] font-semibold text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-[0.98] sm:h-12 sm:px-6 sm:text-[15px]"
         >
           <Clapperboard size={17} />
           Trailer

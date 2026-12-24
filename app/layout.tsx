@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { connection } from "next/server";
+import { headers } from "next/headers";
 import { preconnect } from "react-dom";
 import "./globals.css";
 
@@ -90,13 +92,33 @@ export default async function RootLayout({
 }>) {
   preconnect("https://image.tmdb.org");
   preconnect("https://embed.vidrift.net");
-  preconnect("https://cinesrc.st");
+  preconnect("https://player.anthra.to");
+  preconnect("https://www.vidy.st");
+  // The nonce-based CSP in proxy.ts needs request-time rendering so Next.js
+  // can stamp the fresh nonce on its inline scripts (see Next CSP guide).
+  await connection();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   // One catalog read for both the client search index and the modal store.
   const catalog = await getFilms();
   const searchIndex = toSearchIndex(catalog);
   return (
-    <html lang="en" data-scroll-behavior="smooth" data-theme="dark" className={`${satoshi.variable} ${jakarta.variable} ${manrope.variable} dark`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      data-theme="dark"
+      className={`${satoshi.variable} ${jakarta.variable} ${manrope.variable} dark`}
+      suppressHydrationWarning
+    >
       <body className="min-h-screen bg-void font-sans text-bone antialiased">
+        {/* Apply the saved Liquid Glass setting before hydration so the glass
+            engine starts only when it is on (it is off by default). */}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{
+            __html:
+              '(function(){try{var r=localStorage.getItem("nocturne:settings:v1");var s=r?JSON.parse(r):null;if(!s||s.liquidGlass!==true)document.documentElement.classList.add("no-glass")}catch(e){document.documentElement.classList.add("no-glass")}})()',
+          }}
+        />
         <Providers films={searchIndex} catalog={catalog}>
           <SiteHeader />
           <div id="app-shell">

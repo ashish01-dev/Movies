@@ -22,9 +22,28 @@ const GENRE_WORDS = [
   "Science Fiction", "Thriller", "War", "Western",
 ];
 
+// Cap how often the server's own GEMINI_API_KEY can be spent per isolate
+// (anonymous visitors cannot drain the quota in a burst). Visitors who paste
+// their own key in Settings are not counted.
+const SERVER_KEY_WINDOW_MS = 10 * 60 * 1000;
+const SERVER_KEY_MAX_CALLS = 60;
+const serverKeyCalls: number[] = [];
+
+function consumeServerKeyBudget(now: number): boolean {
+  while (serverKeyCalls.length > 0 && now - serverKeyCalls[0] > SERVER_KEY_WINDOW_MS) serverKeyCalls.shift();
+  if (serverKeyCalls.length >= SERVER_KEY_MAX_CALLS) return false;
+  serverKeyCalls.push(now);
+  return true;
+}
+
 export async function geminiIntent(query: string, apiKeyOverride?: string | null): Promise<GeminiIntent | null> {
-  const apiKey = apiKeyOverride?.trim() || process.env.GEMINI_API_KEY?.trim();
+  const userKey = apiKeyOverride?.trim();
+  // Basic shape check for visitor-supplied keys before forwarding them.
+  if (userKey && !/^[A-Za-z0-9_-]{20,120}$/.test(userKey)) return null;
+  const envKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = userKey || envKey;
   if (!apiKey) return null;
+  if (!userKey && !consumeServerKeyBudget(Date.now())) return null;
 
   const prompt = [
     "You parse a movie recommendation request into structured intent.",
