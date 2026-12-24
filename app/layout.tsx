@@ -92,6 +92,7 @@ export default async function RootLayout({
 }>) {
   preconnect("https://image.tmdb.org");
   preconnect("https://embed.vidrift.net");
+  preconnect("https://cinesrc.st");
   preconnect("https://player.anthra.to");
   preconnect("https://www.vidy.st");
   // The nonce-based CSP in proxy.ts needs request-time rendering so Next.js

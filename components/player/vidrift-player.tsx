@@ -20,6 +20,7 @@ import {
 import type { Film } from "@/lib/types";
 
 const EMBED_ORIGIN = "https://embed.vidrift.net";
+const CINESRC_ORIGIN = "https://cinesrc.st";
 
 const SUB_CODES: Record<string, string> = {
   English: "en",
@@ -98,7 +99,6 @@ export function VidriftFrame({
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (source !== DEFAULT_EMBED_SOURCE || e.origin !== EMBED_ORIGIN) return;
       const data = e.data as {
         type?: string;
         currentTime?: number;
@@ -106,6 +106,13 @@ export function VidriftFrame({
         season?: number;
         episode?: number;
       };
+      // CineSrc back button (`back=close`): close the overlay / return to details.
+      if (source === "cinesrc" && e.origin === CINESRC_ORIGIN && data?.type === "cinesrc:close") {
+        if (onExit) onExit();
+        else router.push(`/film/${film.slug}`);
+        return;
+      }
+      if (source !== DEFAULT_EMBED_SOURCE || e.origin !== EMBED_ORIGIN) return;
       if (!data?.type) return;
       if (data.type === "vidrift:progress" && typeof data.currentTime === "number" && typeof data.duration === "number") {
         saveProgress(film.slug, data.currentTime, data.duration, data.season, data.episode);

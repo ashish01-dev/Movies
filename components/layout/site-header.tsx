@@ -149,7 +149,7 @@ export function SiteHeader() {
               (like the bottom tab bar); desktop keeps its separate pills. */}
           <div className="relative mx-auto flex h-[54px] max-w-[1600px] items-center justify-between gap-3 rounded-full border border-white/15 bg-black/30 px-2.5 shadow-[0_10px_34px_rgba(0,0,0,0.42)] backdrop-blur-xl backdrop-saturate-150 sm:h-[56px] sm:px-3 lg:h-[72px] lg:rounded-none lg:border-transparent lg:bg-transparent lg:px-12 lg:shadow-none lg:backdrop-blur-none">
           {/* Brand stays visible: full wordmark at the top, compact mark on scroll. */}
-          <div className="shrink-0">
+          <div className="flex shrink-0 items-center">
             <Logo compact={scrolled} />
           </div>
 
@@ -191,7 +191,7 @@ export function SiteHeader() {
             {/* Right-side actions — frosted pill on desktop; inside the floating
                 capsule on phones the outer surface provides the glass. */}
             <div
-              className="flex h-[46px] items-center gap-1 rounded-full border border-white/20 bg-black/25 p-1 text-white shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150 [&_svg]:size-[18px] max-lg:h-10 max-lg:gap-0.5 max-lg:border-transparent max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none max-lg:backdrop-blur-none"
+              className="flex h-10 items-center gap-0.5 rounded-full text-white [&_svg]:size-[18px] lg:h-[46px] lg:gap-1 lg:border lg:border-white/20 lg:bg-black/25 lg:p-1 lg:shadow-[0_8px_32px_rgba(0,0,0,0.35)] lg:backdrop-blur-xl lg:backdrop-saturate-150"
               role="toolbar"
               aria-label="Quick actions"
             >
@@ -199,7 +199,7 @@ export function SiteHeader() {
                 type="button"
                 onClick={open}
                 aria-label="Search (Ctrl K)"
-                className="grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95"
+                className="grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-lg:h-10 max-lg:w-10"
               >
                 <Search />
               </button>
@@ -211,7 +211,7 @@ export function SiteHeader() {
                 }}
                 aria-label="New episodes"
                 aria-expanded={bellOpen}
-                className="relative grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-sm:hidden"
+                className="relative grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-lg:h-10 max-lg:w-10 max-sm:hidden"
               >
                 <Bell />
                 {hasNewEpisodes ? (
@@ -221,14 +221,14 @@ export function SiteHeader() {
               <Link
                 href="/ai"
                 aria-label="Ariia — AI features"
-                className="grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-sm:hidden"
+                className="grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-lg:h-10 max-lg:w-10 max-sm:hidden"
               >
                 <Sparkles />
               </Link>
               <Link
                 href="/settings"
                 aria-label="Settings"
-                className="grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-sm:hidden"
+                className="grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-lg:h-10 max-lg:w-10 max-sm:hidden"
               >
                 <Settings />
               </Link>
@@ -240,7 +240,7 @@ export function SiteHeader() {
                 }}
                 aria-label="More options"
                 aria-expanded={moreOpen}
-                className="relative grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 sm:hidden"
+                className="relative grid h-9 w-9 place-items-center rounded-full text-white/80 transition duration-200 hover:bg-white/10 hover:text-white active:scale-95 max-lg:h-10 max-lg:w-10 sm:hidden"
               >
                 <Ellipsis />
                 {hasNewEpisodes ? (
@@ -441,7 +441,7 @@ export function SiteHeader() {
       {/* Mobile/tablet floating tab bar — same plain frosted pill as the top nav */}
       <nav
         aria-label="Mobile"
-        className="fixed inset-x-3 bottom-3 z-40 lg:hidden"
+        className="fixed inset-x-3 bottom-5 z-40 lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="relative mx-auto w-full max-w-[400px]">

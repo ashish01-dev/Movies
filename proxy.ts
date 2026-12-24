@@ -19,7 +19,7 @@ function buildCsp(nonce: string, isDev: boolean): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://image.tmdb.org https://i.ytimg.com https://img.youtube.com",
     "media-src 'self' blob: data: https://archive.org https://*.archive.org",
-    "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://embed.vidrift.net https://player.anthra.to https://www.vidy.st https://vidnest.pro https://web.nxsha.app https://embedwave.cc https://vidsrc.mov https://vidsrc.sh",
+    "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://embed.vidrift.net https://cinesrc.st https://player.anthra.to https://www.vidy.st https://vidnest.pro https://web.nxsha.app https://embedwave.cc https://vidsrc.mov https://vidsrc.sh",
     `connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://*.supabase.co wss://*.supabase.co${isDev ? " ws: wss:" : ""}`,
     "font-src 'self' data:",
     "worker-src 'self' blob:",

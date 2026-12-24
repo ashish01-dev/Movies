@@ -13,7 +13,7 @@ export function Toaster() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="pointer-events-none fixed bottom-[76px] right-4 z-[120] flex w-[min(340px,calc(100vw-2rem))] flex-col gap-2 lg:bottom-6" aria-live="polite">
+    <div className="pointer-events-none fixed bottom-[84px] right-4 z-[120] flex w-[min(340px,calc(100vw-2rem))] flex-col gap-2 lg:bottom-6" aria-live="polite">
       {toasts.map((t) => (
         <div
           key={t.id}

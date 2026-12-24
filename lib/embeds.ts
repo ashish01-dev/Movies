@@ -7,13 +7,15 @@ import type { Film } from "@/lib/types";
  * source from the Play chooser.
  *
  * Sources are re-checked against real playback before they are added.
- * Removed after failing the December 2026 check: CineSrc (stuck on
- * "Fetching media", no stream returned, pop-under ad), VidFast (pop-up ad),
+ * CineSrc follows its official embed API (https://cinesrc.st/docs):
+ * /embed/movie/{tmdb_id} and /embed/tv/{tmdb_id}?s=&e=.
+ * Removed after failing the December 2026 check: VidFast (pop-up ad),
  * VidLink (pop-up ad on every click, refuses sandbox), 2Embed (bot wall),
  * old VidSrc.me (now only a redirect shell).
  */
 export type EmbedSourceId =
   | "vidrift"
+  | "cinesrc"
   | "anthra"
   | "vidy"
   | "vidnest"
@@ -43,6 +45,13 @@ export const EMBED_SOURCES: EmbedSourceMeta[] = [
     hint: "Default · fastest · Ad-free",
     default: true,
     origins: ["https://embed.vidrift.net"],
+  },
+  {
+    id: "cinesrc",
+    name: "CineSrc",
+    hint: "TMDB-powered · multi-server",
+    origins: ["https://cinesrc.st"],
+    sandboxed: true,
   },
   {
     id: "anthra",
@@ -130,6 +139,23 @@ export function buildEmbedUrl(
   const isMovie = kind === "movie";
 
   switch (source) {
+    case "cinesrc": {
+      const base = isMovie
+        ? `https://cinesrc.st/embed/movie/${id}`
+        : `https://cinesrc.st/embed/tv/${id}`;
+      const params = new URLSearchParams();
+      if (!isMovie) {
+        params.set("s", String(season));
+        params.set("e", String(episode));
+        if (opts.autoNext === false) params.set("autonext", "false");
+      }
+      if (opts.prioritizeServer) params.set("prioritize", "true");
+      // Accent colour (URLSearchParams encodes "#" as %23, per CineSrc docs).
+      if (/^[0-9a-fA-F]{6}$/.test(opts.accentHex ?? "")) params.set("color", `#${opts.accentHex}`);
+      // Back button sends a cinesrc:close postMessage instead of navigating away.
+      params.set("back", "close");
+      return `${base}?${params.toString()}`;
+    }
     case "anthra":
       return isMovie
         ? `https://player.anthra.to/movie/${id}`
