@@ -15,7 +15,7 @@ import {
   Check,
   X,
 } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EpisodePicker } from "@/components/media/episode-picker";
 import { FilmCard } from "@/components/cards/film-card";
 import { useMyList } from "@/components/auth/my-list-provider";
@@ -28,6 +28,7 @@ import { backdropOf, getRatings, hasRatings, rankScore } from "@/lib/ratings";
 import { cn, formatRuntime, initials } from "@/lib/format";
 import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
 import { recordClick } from "@/lib/clicks";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 import type { CastMember, Film } from "@/lib/types";
 
 // Inline embed for the Download action — loaded only when requested.
@@ -61,24 +62,48 @@ function portraitStyle(name: string): React.CSSProperties {
   };
 }
 
-export function MediaModalProvider({ films, children }: { films: Film[]; children: React.ReactNode }) {
+export function MediaModalProvider({ children }: { children: React.ReactNode }) {
+  const [films, setFilms] = useState<Film[]>([]);
+  const catalogPromiseRef = useRef<Promise<Film[]> | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const timerRef = useRef<number | undefined>(undefined);
+  const originCleanupRef = useRef<number | undefined>(undefined);
+
+  const loadCatalog = useCallback(() => {
+    if (catalogPromiseRef.current) return catalogPromiseRef.current;
+    catalogPromiseRef.current = fetch("/api/catalog")
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("catalog unavailable"))))
+      .then((data: { results?: Film[] }) => {
+        const results = Array.isArray(data.results) ? data.results : [];
+        setFilms(results);
+        return results;
+      })
+      .catch(() => {
+        catalogPromiseRef.current = null;
+        return [];
+      });
+    return catalogPromiseRef.current;
+  }, []);
 
   const open = useCallback((next: string) => {
     window.clearTimeout(timerRef.current);
     setClosing(false);
     setSlug(next);
     recordClick(next);
-  }, []);
+    void loadCatalog();
+  }, [loadCatalog]);
 
   // Smooth exit first (fade + sink + shadow fade), then unmount — like
   // Shuttle's sheet. The page shell stays receded until the sheet is gone.
   // Wait slightly longer than the 340ms exit animation so the sheet never
   // unmounts on its final frame (which reads as a vertical snap).
   const close = useCallback(() => {
+    if (document.documentElement.classList.contains("has-modal-closing")) return;
     window.clearTimeout(timerRef.current);
+    const root = document.documentElement;
+    root.classList.add("has-modal-closing");
+    root.classList.remove("has-modal");
     setClosing(true);
     timerRef.current = window.setTimeout(() => {
       setSlug(null);
@@ -89,15 +114,17 @@ export function MediaModalProvider({ films, children }: { films: Film[]; childre
   // Push the page shell back while the details sheet is open. The scale
   // origin is pinned to the current viewport centre (in document pixels) so
   // the recede always hugs what the viewer is looking at, even mid-scroll.
-  useEffect(() => {
-    if (!slug) return;
+  useLayoutEffect(() => {
     const root = document.documentElement;
+    window.clearTimeout(originCleanupRef.current);
+    if (!slug) {
+      root.classList.remove("has-modal", "has-modal-closing");
+      originCleanupRef.current = window.setTimeout(() => root.style.removeProperty("--push-origin"), 460);
+      return;
+    }
     root.style.setProperty("--push-origin", `${Math.round(window.scrollY + window.innerHeight / 2)}px`);
+    root.classList.remove("has-modal-closing");
     root.classList.add("has-modal");
-    return () => {
-      root.classList.remove("has-modal");
-      root.style.removeProperty("--push-origin");
-    };
   }, [slug]);
 
   const value = useMemo(() => ({ open }), [open]);
@@ -124,6 +151,7 @@ function MediaModal({
   onOpen: (slug: string) => void;
 }) {
   const router = useRouter();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const castRef = useRef<HTMLDivElement>(null);
   const { has, toggle, hydrated } = useMyList();
@@ -131,14 +159,14 @@ function MediaModal({
   const filmFromList = films.find((f) => f.slug === slug);
   const [fetched, setFetched] = useState<Film | null>(null);
   const [embedOpen, setEmbedOpen] = useState(false);
+  useDialogFocus(dialogRef);
 
-  // Titles found via live TMDB search aren't in the cached catalog —
-  // fetch their full details on demand (subtle skeleton meanwhile).
+  // Load full details for every title; catalog rows are only the fast
+  // first-paint snapshot and omit heavy detail-only fields.
   useEffect(() => {
-    if (!slug.startsWith("tmdb-")) return;
-    if (filmFromList && filmFromList.logo) return;
+    const controller = new AbortController();
     let alive = true;
-    fetch(`/api/title/${slug}`)
+    fetch(`/api/title/${encodeURIComponent(slug)}`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (alive && json) setFetched(json as Film);
@@ -146,19 +174,18 @@ function MediaModal({
       .catch(() => undefined);
     return () => {
       alive = false;
+      controller.abort();
     };
-  }, [slug, filmFromList]);
+  }, [slug]);
 
   const film = filmFromList
     ? fetched?.slug === slug
       ? {
           ...filmFromList,
-          logo: fetched.logo ?? filmFromList.logo,
-          castDetails: fetched.castDetails?.length ? fetched.castDetails : filmFromList.castDetails,
-          cast: fetched.cast?.length ? fetched.cast : filmFromList.cast,
-          ratings: fetched.ratings ?? filmFromList.ratings,
-          imdbId: fetched.imdbId ?? filmFromList.imdbId,
-          providers: fetched.providers ?? filmFromList.providers,
+          ...fetched,
+          featured: filmFromList.featured,
+          badge: filmFromList.badge,
+          collection: filmFromList.collection ?? fetched.collection,
         }
       : filmFromList
     : fetched?.slug === slug
@@ -200,10 +227,10 @@ function MediaModal({
 
   if (!film) {
     return (
-      <div className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label="Loading title details">
-        <button type="button" aria-label="Close details" onClick={onClose} className="absolute inset-0 cursor-default bg-black/75 backdrop-blur-[2px]" />
+      <div ref={dialogRef} className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label="Loading title details" tabIndex={-1}>
+        <button type="button" aria-label="Close details" data-dialog-dismiss onClick={onClose} className={cn("media-backdrop absolute inset-0 cursor-default bg-black/75 backdrop-blur-[2px]", closing && "is-closing")} />
         <div className="pointer-events-none absolute inset-0 flex items-end justify-center p-0 sm:items-start sm:p-6">
-          <div className="fade-up pointer-events-auto relative max-h-[92dvh] w-full max-w-[1000px] overflow-hidden rounded-t-[22px] bg-[#050505] ring-1 ring-white/10 sm:max-h-[calc(100dvh-3rem)] sm:rounded-[22px]">
+          <div className={cn("media-sheet pointer-events-auto relative max-h-[92dvh] w-full max-w-[1000px] overflow-hidden rounded-t-[22px] bg-[#050505] ring-1 ring-white/10 sm:max-h-[calc(100dvh-3rem)] sm:rounded-[22px]", closing ? "is-closing" : "is-entering")}>
             <div aria-hidden className="absolute inset-x-0 top-0 z-20 flex justify-center pt-2.5 sm:hidden">
               <span className="h-1 w-10 rounded-[10px] bg-white/35" />
             </div>
@@ -239,10 +266,11 @@ function MediaModal({
     "grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border border-white/25 bg-black/50 text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/70 active:scale-95 sm:h-11 sm:w-11";
 
   return (
-    <div className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label={`${film.title} details`}>
+    <div ref={dialogRef} className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label={`${film.title} details`} tabIndex={-1}>
       <button
         type="button"
         aria-label="Close details"
+        data-dialog-dismiss
         onClick={onClose}
         className={cn(
           "media-backdrop absolute inset-0 cursor-default bg-black/75 backdrop-blur-[2px]",
@@ -269,9 +297,9 @@ function MediaModal({
                   type="button"
                   onClick={() => setEmbedOpen(false)}
                   aria-label="Back to details"
-                  className="absolute left-3 top-3 z-20 inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-black/65 px-3 text-[12.5px] font-medium text-white backdrop-blur-md transition hover:bg-black/85 active:scale-95 sm:left-4 sm:top-4"
+                  className="absolute left-3 top-3 z-20 grid h-9 w-9 place-items-center rounded-full bg-black/65 text-white backdrop-blur-md transition hover:bg-black/85 active:scale-95 sm:left-4 sm:top-4"
                 >
-                  <ChevronLeft size={15} /> Back
+                  <ChevronLeft size={15} />
                 </button>
                 <p className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-[10px] bg-black/65 px-3 py-1.5 text-[11.5px] text-white/85 backdrop-blur-md">
                   Use the download button inside the player

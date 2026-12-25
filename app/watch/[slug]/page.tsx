@@ -28,7 +28,11 @@ export default async function WatchPage({
 }) {
   const { slug } = await params;
   const { s, e, src } = await searchParams;
-  const [films, film] = await Promise.all([getFilms(), getFilm(slug)]);
+  const isTmdbTitle = /^tmdb-(movie|series)-\d+$/.test(slug);
+  const [films, film] = await Promise.all([
+    isTmdbTitle ? Promise.resolve([]) : getFilms(),
+    getFilm(slug),
+  ]);
   if (!film) notFound();
 
   const nextFilm = getNextFilm(films, film.slug);

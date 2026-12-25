@@ -1,5 +1,6 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
 import { ALL_FILMS, SHORTS } from "@/lib/movies-data";
 import { rankScore } from "@/lib/ratings";
 import { attachExternalRatings } from "@/lib/server/ratings";
@@ -56,18 +57,31 @@ const CACHE_TTL_MS = 60 * 60 * 1000;
 // the homepage tracks TMDB's now-playing / on-the-air lists.
 const RELEASE_TTL_MS = 15 * 60 * 1000;
 
-/** Returns null when TMDB is unavailable (callers fall back, uncached). */
-async function loadCatalog(): Promise<Film[] | null> {
-  if (!hasTmdbCredentials()) return null;
-  try {
-    // Main catalog + real ratings for the open-cinema shorts run together;
-    // getTmdbCatalog already attaches official logos to every TMDB title.
+/**
+ * A cold Worker isolate must otherwise re-run the list + detail enrichment
+ * before it can render. Persist that finished, serialisable catalog in the
+ * Next incremental cache (R2 on Cloudflare) so a new isolate only reads one
+ * cached value instead of rebuilding it from dozens of TMDB requests.
+ */
+const getCachedCatalog = unstable_cache(
+  async () => {
     const [tmdbFilms, shorts] = await Promise.all([
       getTmdbCatalog(),
       attachExternalRatings(SHORTS).catch(() => SHORTS),
     ]);
-    if (tmdbFilms.length === 0) return null;
+    if (tmdbFilms.length === 0) throw new Error("TMDB returned an empty catalog");
     return [...tmdbFilms, ...shorts];
+  },
+  ["amovies:tmdb-catalog:v1"],
+  { revalidate: 3600 },
+);
+
+/** Returns null when TMDB is unavailable (callers fall back, uncached). */
+async function loadCatalog(): Promise<Film[] | null> {
+  if (!hasTmdbCredentials()) return null;
+  try {
+    const films = await getCachedCatalog();
+    return films.length > 0 ? films : null;
   } catch (error) {
     console.error("[catalog] TMDB fetch failed, using demo catalog:", error);
     return null;
@@ -202,29 +216,15 @@ export function getNewReleases(): Promise<Film[]> {
 }
 
 export async function getFilm(slug: string): Promise<Film | undefined> {
+  // TMDB detail pages have all their own metadata and recommendations; do
+  // not make them wait for a catalog sweep merely to recover list-only
+  // fields. The catalog is only consulted when the direct lookup misses.
+  if (parseTmdbSlug(slug)) {
+    const detailed = await getTmdbFilmBySlug(slug).catch(() => undefined);
+    if (detailed) return detailed;
+  }
   const films = await getFilms();
-  const basic = films.find((film) => film.slug === slug);
-  if (!basic) {
-    // Title found via live TMDB search but not in the cached catalog —
-    // fetch its details straight from TMDB by slug.
-    if (slug.startsWith("tmdb-")) {
-      try {
-        return await getTmdbFilmBySlug(slug);
-      } catch {
-        return undefined;
-      }
-    }
-    return undefined;
-  }
-  if (basic.slug.startsWith("tmdb-")) {
-    try {
-      const detailed = await getTmdbFilmBySlug(slug);
-      if (detailed) return { ...basic, ...detailed, featured: basic.featured, badge: basic.badge, collection: basic.collection };
-    } catch {
-      // fall through to the list-level data
-    }
-  }
-  return basic;
+  return films.find((film) => film.slug === slug);
 }
 
 export function getFeatured(films: Film[]): Film[] {

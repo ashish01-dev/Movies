@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Clapperboard, Play, Star, X } from "lucide-react";
+import { Clapperboard, Download, Play, Star, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { MyListButton } from "@/components/media/my-list-button";
 import { usePlayer } from "@/components/player/player-overlay";
@@ -15,7 +15,7 @@ const TrailerDialog = dynamic(() => import("@/components/player/trailer-dialog")
   ssr: false,
 });
 
-/** Shuttle-style actions: white Play pill, frosted Trailer pill, My List pill, share circle. */
+/** Primary Play pill with compact, round icon actions for secondary controls. */
 export function FilmActions({ film }: { film: Film }) {
   // Visiting the detail page counts as a click for the ranked Top 10.
   useEffect(() => {
@@ -24,6 +24,7 @@ export function FilmActions({ film }: { film: Film }) {
   const [trailerOpen, setTrailerOpen] = useState(false);
   const { openPlayer } = usePlayer();
   const isSeries = film.contentKind === "series";
+  const tmdbMovieId = /^tmdb-movie-(\d+)$/.exec(film.slug)?.[1];
 
   return (
     <>
@@ -32,7 +33,7 @@ export function FilmActions({ film }: { film: Film }) {
           type="button"
           onClick={() => openPlayer(film)}
           aria-label={`Play ${film.title}`}
-          className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-white px-5 text-[14px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98] sm:h-12 sm:px-7 sm:text-[15px]"
+          className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14px] font-semibold text-black transition duration-200 hover:bg-white/85 active:scale-[0.98] sm:h-12 sm:px-7 sm:text-[15px]"
         >
           <Play size={17} className="fill-current" />
           {isSeries ? "Play S1 E1" : "Play"}
@@ -41,13 +42,27 @@ export function FilmActions({ film }: { film: Film }) {
         <button
           type="button"
           onClick={() => setTrailerOpen(true)}
-          className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-white/30 bg-black/35 px-4 text-[14px] font-semibold text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-[0.98] sm:h-12 sm:px-6 sm:text-[15px]"
+          aria-label={`Play trailer for ${film.title}`}
+          title="Trailer"
+          className="group grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-95 sm:h-12 sm:w-12"
         >
-          <Clapperboard size={17} />
-          Trailer
+          <Clapperboard size={17} className="transition-transform duration-200 group-active:scale-75" />
         </button>
 
-        <MyListButton slug={film.slug} title={film.title} />
+        {tmdbMovieId ? (
+          <a
+            href={`https://streamrip.fun/movie/${tmdbMovieId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open download options for ${film.title} on Streamrip`}
+            title="Download"
+            className="group grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-95 sm:h-12 sm:w-12"
+          >
+            <Download size={17} className="transition-transform duration-200 group-active:scale-75" />
+          </a>
+        ) : null}
+
+        <MyListButton slug={film.slug} title={film.title} iconOnly />
         <ShareButton title={film.title} />
       </div>
 

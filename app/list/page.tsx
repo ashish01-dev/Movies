@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ListClient } from "@/components/pages/list-client";
+import { withoutDetailPayloads } from "@/lib/film-projection";
 import { getFilms } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ListPage() {
-  const films = await getFilms();
+  const films = withoutDetailPayloads(await getFilms());
   return (
     <main className="pb-24 pt-24 sm:pt-36">
       <ListClient films={films} />

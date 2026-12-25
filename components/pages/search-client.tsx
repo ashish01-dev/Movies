@@ -279,9 +279,14 @@ export function SearchClient({ films }: { films: Film[] }) {
     setAiLoading(true);
     setWarmIdx(0);
     const timer = window.setTimeout(() => {
-      fetch(`/api/search?type=ai&q=${encodeURIComponent(aiQuery.trim())}`, {
+      fetch("/api/search", {
         signal: controller.signal,
-        headers: loadSettings().geminiKey ? { "x-gemini-key": loadSettings().geminiKey } : undefined,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(loadSettings().geminiKey ? { "x-gemini-key": loadSettings().geminiKey } : {}),
+        },
+        body: JSON.stringify({ query: aiQuery.trim() }),
       })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error("ai search failed"))))
         .then((data) => startTransition(() => setAiRemote((data.results ?? []) as Film[])))
@@ -379,12 +384,9 @@ export function SearchClient({ films }: { films: Film[] }) {
       <div className="relative z-10">
       {/* Large centered intro */}
       <header className="mx-auto max-w-3xl text-center">
-        <span className="inline-flex h-8 items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.055] px-3.5 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-white/65 backdrop-blur-xl">
-          <Search size={12} /> Search Amovies
-        </span>
         <h1
           className={cn(
-            "mt-4 font-medium tracking-[-0.025em] text-white transition-all duration-500 ease-out [text-shadow:0_4px_30px_rgba(0,0,0,0.55)]",
+            "font-medium tracking-[-0.025em] text-white transition-all duration-500 ease-out [text-shadow:0_4px_30px_rgba(0,0,0,0.55)]",
             hasValue ? "text-[26px] opacity-85 sm:text-[34px]" : "text-[clamp(2.1rem,5vw,3.7rem)] leading-[1.02] opacity-100",
           )}
         >

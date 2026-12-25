@@ -197,8 +197,8 @@ export function SettingsClient() {
           <p className="truncate text-[16px] font-semibold text-white">{user ? user.name : "Not signed in"}</p>
           <p className="text-[13px] leading-snug text-neutral-400">
             {user
-              ? supabaseReady
-                ? `@${user.email.split("@")[0]} · synced with your account`
+              ? user.provider === "supabase"
+                ? `@${user.email.split("@")[0]} · account signed in; list and preferences stay on this device`
                 : `@${user.email.split("@")[0]} · demo, this device only`
               : supabaseReady
                 ? "Saved on this device. Sign in to sync"
@@ -227,8 +227,18 @@ export function SettingsClient() {
         )}
       </div>
 
+      {/* A native selector keeps every section discoverable on narrow screens. */}
+      <div className="mt-5 sm:hidden">
+        <SelectPill
+          label="Settings section"
+          value={tab}
+          onChange={(value) => setTab(value as Tab)}
+          options={TABS.map((item) => ({ value: item.value, label: item.label }))}
+        />
+      </div>
+
       {/* Tabs */}
-      <div className="no-scrollbar mt-5 flex gap-1 overflow-x-auto rounded-[10px] border border-white/[0.08] bg-black/50 p-1" role="tablist" aria-label="Settings sections">
+      <div className="no-scrollbar mt-5 hidden gap-1 overflow-x-auto rounded-[10px] border border-white/[0.08] bg-black/50 p-1 sm:flex" role="tablist" aria-label="Settings sections">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = tab === t.value;
@@ -289,7 +299,7 @@ export function SettingsClient() {
           <div className="divide-y divide-white/[0.07]">
             <div className="py-4">
               <p className="text-[15px] font-medium text-white">Accent Color</p>
-              <p className="mt-0.5 text-[13px] text-neutral-500">Personalize the highlight color across the interface</p>
+              <p className="mt-0.5 text-[13px] text-neutral-500">Used for text selection and supported player accents</p>
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 {ACCENTS.map((a) => (
                   <button
@@ -322,24 +332,24 @@ export function SettingsClient() {
                 <span className="ml-1 font-mono text-[12.5px] uppercase text-neutral-400">{settings.accent}</span>
               </div>
             </div>
-            <Row label="Hide Watched Content" desc="Dim movies and shows you've already completed in browse collections">
+            <Row label="Dim Watched Content" desc="Dim watched titles in browse grids and Discover; titles remain available">
               <SwitchBtn label="Hide watched content" checked={settings.hideWatched} onChange={(v) => updateSettings({ hideWatched: v })} />
             </Row>
-            <Row label="Spoiler Mode" desc="Hide episode thumbnails, descriptions, and plot details across the entire app">
+            <Row label="Spoiler Mode" desc="Blur episode stills, episode names, and plot summaries where shown">
               <SwitchBtn label="Spoiler mode" checked={settings.spoilerMode} onChange={(v) => updateSettings({ spoilerMode: v })} />
             </Row>
             <Row label="Reduce Motion" desc="Disable animations and transitions across the interface">
               <SwitchBtn label="Reduce motion" checked={settings.reduceMotion} onChange={(v) => updateSettings({ reduceMotion: v })} />
             </Row>
-            <Row label="Seasonal Theme" desc="A seasonal look for the interface. Never applied to the player.">
+            <Row label="Seasonal Effects" desc="Auto allows winter snowfall during the seasonal window; Off disables seasonal effects">
               <SelectPill
-                label="Seasonal theme"
+                label="Seasonal effects"
                 value={settings.seasonalTheme}
-                onChange={(v) => updateSettings({ seasonalTheme: v })}
-                options={["Auto", "Off", "Christmas", "Halloween"].map((v) => ({ value: v, label: v }))}
+                onChange={(v) => updateSettings({ seasonalTheme: v as "Auto" | "Off" })}
+                options={(["Auto", "Off"] as const).map((v) => ({ value: v, label: v }))}
               />
             </Row>
-            <Row label="Snowfall" desc="Light falling snow behind the page while the seasonal theme is on">
+            <Row label="Snowfall" desc="Show falling snow from December 1 through January 6 when seasonal effects are set to Auto">
               <SwitchBtn label="Snowfall" checked={settings.snowfall} onChange={(v) => updateSettings({ snowfall: v })} />
             </Row>
             <Row label="New Episode Notifications" desc="Show the bell indicator when watchlist shows have new episodes">
@@ -447,7 +457,7 @@ export function SettingsClient() {
                 autoComplete="off"
                 className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 text-[14px] text-white placeholder:text-neutral-500 outline-none transition focus:border-white/35"
               />
-              <p className="text-[12px] text-neutral-600">Sent only to our own server with your AI requests. Saved on this device.</p>
+              <p className="text-[12px] text-neutral-600">Saved in this browser and sent to this site only with AI search requests. Anyone with access to this browser profile can access it.</p>
             </div>
           </div>
         </section>

@@ -320,6 +320,7 @@ function basicFilm(item: TmdbListItem, kind: Kind): Film {
     sourceUrl: "",
     sources: [],
     contentKind: kind,
+    languageCode: item.original_language,
     releaseDate: formatDate(date),
     // Only TMDB's own score is known from a list item; IMDb / RT / Metacritic
     // are attached later from their real sources (never derived from this).
@@ -379,6 +380,17 @@ function enrich(film: Film, detail: TmdbDetail, kind: Kind): Film {
       type: v.type || "Trailer",
       official: Boolean(v.official),
     }))
+    .sort((a, b) => {
+      const rank = (video: FilmVideo) => {
+        const type = video.type.toLowerCase();
+        if (video.official && type === "trailer") return 0;
+        if (video.official && type === "teaser") return 1;
+        if (type === "trailer") return 2;
+        if (type === "teaser") return 3;
+        return 4;
+      };
+      return rank(a) - rank(b);
+    })
     .slice(0, 12);
 
   const recommendations: Film[] = (detail.recommendations?.results ?? [])
@@ -477,7 +489,9 @@ async function fetchDetail(
   if (opts.withReviews) append += ",reviews";
   const key = `detail:${kind}:${id}:${opts.withReviews ? 1 : 0}:${opts.withExtras ? 1 : 0}`;
   return memo(key, DETAIL_TTL_MS, () =>
-    tmdbFetch(`/${segment}/${id}?language=en-US&append_to_response=${append}`) as Promise<TmdbDetail>,
+    tmdbFetch(
+      `/${segment}/${id}?language=en-US&append_to_response=${append}${opts.withExtras ? "&include_video_language=en,null" : ""}`,
+    ) as Promise<TmdbDetail>,
   );
 }
 
@@ -1128,7 +1142,7 @@ export async function getTmdbPerson(id: number): Promise<TmdbPersonDetails | und
 
 export type GenreSort = "rating" | "latest" | "popular" | "az";
 
-export interface GenreDiscoverPage {
+export interface DiscoverPageResults {
   films: Film[];
   page: number;
   totalPages: number;
@@ -1139,7 +1153,7 @@ export async function discoverByGenre(
   kind: Kind,
   genreId: number,
   opts: { sort?: GenreSort; page?: number; minRating?: number } = {},
-): Promise<GenreDiscoverPage> {
+): Promise<DiscoverPageResults> {
   const segment = kind === "movie" ? "movie" : "tv";
   const sort = opts.sort ?? "rating";
   const page = Math.max(1, Math.min(20, opts.page ?? 1));
@@ -1172,6 +1186,73 @@ export async function discoverByGenre(
     films: (data.results ?? []).map((item) => basicFilm(item, kind)),
     page: data.page ?? page,
     totalPages: data.total_pages ?? 1,
+    totalResults: data.total_results ?? 0,
+  };
+}
+
+export type DiscoverSort = "popular" | "rating" | "newest" | "az";
+
+export interface TmdbDiscoverOptions {
+  kind: Kind;
+  page?: number;
+  genreId?: number;
+  year?: number;
+  minRating?: number;
+  language?: string;
+  providerId?: number;
+  minRuntime?: number;
+  maxRuntime?: number;
+  sort?: DiscoverSort;
+}
+
+/** A page of TMDB discover results for the site's Discover filters. */
+export async function discoverTitles(opts: TmdbDiscoverOptions): Promise<DiscoverPageResults> {
+  const { kind } = opts;
+  const segment = kind === "movie" ? "movie" : "tv";
+  const page = Math.max(1, Math.min(500, Math.floor(opts.page ?? 1)));
+  const sort = opts.sort ?? "popular";
+  const sortBy =
+    sort === "rating"
+      ? "vote_average.desc"
+      : sort === "newest"
+        ? kind === "movie" ? "primary_release_date.desc" : "first_air_date.desc"
+        : sort === "az"
+          ? kind === "movie" ? "title.asc" : "name.asc"
+          : "popularity.desc";
+  const params = new URLSearchParams({
+    language: "en-US",
+    include_adult: "false",
+    sort_by: sortBy,
+    page: String(page),
+    "vote_count.gte": sort === "rating" ? "100" : "10",
+  });
+
+  if (opts.genreId && opts.genreId > 0) params.set("with_genres", String(opts.genreId));
+  if (opts.year && opts.year >= 1900 && opts.year <= 2100) {
+    params.set(kind === "movie" ? "primary_release_year" : "first_air_date_year", String(opts.year));
+  }
+  if (opts.minRating && opts.minRating > 0) params.set("vote_average.gte", String(opts.minRating));
+  if (opts.language && /^[a-z]{2}$/i.test(opts.language)) params.set("with_original_language", opts.language.toLowerCase());
+  if (opts.providerId && opts.providerId > 0) {
+    params.set("watch_region", "US");
+    params.set("with_watch_providers", String(opts.providerId));
+    params.set("with_watch_monetization_types", "flatrate|free|ads");
+  }
+  if (opts.minRuntime != null && opts.minRuntime >= 0) params.set("with_runtime.gte", String(opts.minRuntime));
+  if (opts.maxRuntime != null && opts.maxRuntime > 0) params.set("with_runtime.lte", String(opts.maxRuntime));
+
+  const data = (await tmdbFetch(`/discover/${segment}?${params.toString()}`, 1800)) as {
+    results?: TmdbListItem[];
+    page?: number;
+    total_pages?: number;
+    total_results?: number;
+  };
+  return {
+    films: (data.results ?? [])
+      .filter((item) => Boolean(item.poster_path || item.backdrop_path))
+      .map((item) => basicFilm(item, kind)),
+    page: data.page ?? page,
+    totalPages: Math.max(1, Math.min(500, data.total_pages ?? 1)),
     totalResults: data.total_results ?? 0,
   };
 }

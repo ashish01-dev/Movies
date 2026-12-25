@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BrowseGrid } from "@/components/cards/browse-grid";
+import { withoutDetailPayloads } from "@/lib/film-projection";
 import { getFilms } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function FilmsPage() {
-  const films = await getFilms();
+  const films = withoutDetailPayloads(await getFilms());
   return (
     <main className="pb-24 pt-24 sm:pt-36">
       <div className="shell">

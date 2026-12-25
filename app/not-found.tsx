@@ -40,7 +40,7 @@ export default async function NotFound() {
             href="/"
             className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-white px-6 text-[14.5px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
           >
-            <Home size={16} /> Back home
+            <Home size={16} /> Home
           </Link>
           <Link
             href="/discover"

@@ -1,415 +1,331 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ChevronDown, Globe2, Library, Search, Shuffle } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ChevronDown, Play, Shuffle, Star } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FilmCard } from "@/components/cards/film-card";
-import { ForYouBox } from "@/components/pages/for-you-box";
 import { useMediaModal } from "@/components/media/media-modal";
-import { getRatings, rankScore } from "@/lib/ratings";
+import { usePlayer } from "@/components/player/player-overlay";
+import { GENRES, genreIdFor } from "@/lib/genres";
+import { getRatings } from "@/lib/ratings";
+import { PLATFORMS } from "@/lib/providers";
 import { useSettings } from "@/lib/settings";
 import { useWatchedSlugs } from "@/lib/watched";
-import { genreSlug } from "@/lib/genres";
 import { cn } from "@/lib/format";
 import type { Film } from "@/lib/types";
 
-type Tab = "movie" | "series" | "collections";
+type Kind = "movie" | "series";
 type SortKey = "popular" | "rating" | "newest" | "az";
 
-const SORT_LABELS: Record<SortKey, string> = {
-  popular: "Most popular",
-  rating: "Top rated",
-  newest: "Newest",
-  az: "A – Z",
+interface DiscoverData {
+  films: Film[];
+  page: number;
+  totalPages: number;
+  totalResults: number;
+}
+
+interface Filters {
+  genre: string;
+  year: string;
+  rating: string;
+  language: string;
+  length: string;
+  service: string;
+  sort: SortKey;
+}
+
+const EMPTY_FILTERS: Filters = {
+  genre: "any",
+  year: "any",
+  rating: "any",
+  language: "any",
+  length: "any",
+  service: "any",
+  sort: "popular",
 };
 
-const LENGTHS = [
-  { value: "any", label: "Any length" },
-  { value: "short", label: "Under 2 hours" },
-  { value: "medium", label: "2–3 hours" },
-  { value: "long", label: "3+ hours" },
+const LANGUAGES = [
+  ["en", "English"], ["hi", "Hindi"], ["es", "Spanish"], ["ko", "Korean"],
+  ["ja", "Japanese"], ["fr", "French"], ["de", "German"], ["zh", "Chinese"],
+  ["ta", "Tamil"], ["te", "Telugu"], ["pt", "Portuguese"], ["it", "Italian"],
 ] as const;
 
-interface CollectionInfo {
-  name: string;
-  members: Film[];
-  kindLabel: string;
+const LENGTHS = [
+  ["any", "Any length"], ["short", "Under 90 min"], ["medium", "90–119 min"], ["long", "120+ min"],
+] as const;
+
+const SORTS: Array<[SortKey, string]> = [
+  ["popular", "Most popular"], ["rating", "Top rated"], ["newest", "Newest"], ["az", "A–Z"],
+];
+
+function makeQuery(kind: Kind, filters: Filters, page: number): URLSearchParams {
+  const query = new URLSearchParams({ type: kind, page: String(page), sort: filters.sort });
+  const definition = GENRES.find((genre) => genre.slug === filters.genre);
+  const genreId = definition ? genreIdFor(definition, kind) : undefined;
+  if (genreId) query.set("genre", String(genreId));
+  if (filters.year !== "any") query.set("year", filters.year);
+  if (filters.rating !== "any") query.set("rating", filters.rating);
+  if (filters.language !== "any") query.set("language", filters.language);
+  if (filters.length !== "any") query.set("length", filters.length);
+  if (filters.service !== "any") query.set("service", filters.service);
+  return query;
 }
 
-function buildCollections(films: Film[]): CollectionInfo[] {
-  const map = new Map<string, Film[]>();
-  for (const film of films) {
-    if (!film.collection) continue;
-    const list = map.get(film.collection) ?? [];
-    list.push(film);
-    map.set(film.collection, list);
-  }
-  return [...map.entries()]
-    .filter(([, members]) => members.length >= 2)
-    .map(([name, members]) => ({
-      name: `${name} Collection`,
-      members,
-      kindLabel: members.some((m) => m.contentKind === "series") && members.every((m) => m.contentKind === "series") ? "series" : "movies",
-    }))
-    .sort((a, b) => b.members.length - a.members.length);
-}
-
-export function DiscoverClient({ films }: { films: Film[] }) {
-  const params = useSearchParams();
+export function DiscoverClient({
+  initial,
+  initialKind = "movie",
+}: {
+  initial: DiscoverData;
+  initialKind?: Kind;
+}) {
   const router = useRouter();
   const { open } = useMediaModal();
+  const { openPlayer } = usePlayer();
   const settings = useSettings();
   const watched = useWatchedSlugs();
-  const watchedCls = (slug: string) =>
-    settings.hideWatched && watched.includes(slug) ? "opacity-55 grayscale-[35%]" : undefined;
+  const [kind, setKind] = useState<Kind>(initialKind);
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [data, setData] = useState(initial);
+  const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const firstEffect = useRef(true);
 
-  const [tab, setTab] = useState<Tab>(params.get("type") === "series" ? "series" : "movie");
-  const [genre, setGenre] = useState(params.get("genre") ?? "all");
-  const [provider, setProvider] = useState("all");
-  const [sort, setSort] = useState<SortKey>("popular");
-  const [fromYear, setFromYear] = useState("any");
-  const [toYear, setToYear] = useState("any");
-  const [country, setCountry] = useState("all");
-  const [minRating, setMinRating] = useState("any");
-  const [length, setLength] = useState<(typeof LENGTHS)[number]["value"]>("any");
-  const [showAllGenres, setShowAllGenres] = useState(false);
-  const [collectionQuery, setCollectionQuery] = useState("");
-  const [activeCollection, setActiveCollection] = useState<string | null>(params.get("collection"));
-
-  const genres = useMemo(
-    () => [...new Set(films.flatMap((f) => f.genres))].sort(),
-    [films],
-  );
-  const providers = useMemo(
-    () => [...new Set(films.map((f) => f.studio))].sort(),
-    [films],
-  );
-  const countries = useMemo(
-    () => [...new Set(films.map((f) => f.country ?? "United States"))].sort(),
-    [films],
-  );
   const years = useMemo(() => {
-    const min = Math.min(...films.map((f) => f.year));
-    const max = Math.max(...films.map((f) => f.year));
-    const list: number[] = [];
-    for (let y = max; y >= min; y--) list.push(y);
-    return list;
-  }, [films]);
-
-  const collections = useMemo(() => buildCollections(films), [films]);
-  const filteredCollections = collections.filter((c) =>
-    c.name.toLowerCase().includes(collectionQuery.trim().toLowerCase()),
+    const latest = new Date().getFullYear();
+    return Array.from({ length: latest - 1900 + 1 }, (_, index) => String(latest - index));
+  }, []);
+  const genres = useMemo(
+    () => GENRES.filter((genre) => genreIdFor(genre, kind) !== undefined),
+    [kind],
+  );
+  const watchedCls = useCallback(
+    (slug: string) => settings.hideWatched && watched.includes(slug) ? "opacity-55 grayscale-[35%]" : undefined,
+    [settings.hideWatched, watched],
   );
 
-  const results = useMemo(() => {
-    const pool = films.filter((f) => (f.contentKind === "series") === (tab === "series"));
-    const list = pool.filter((f) => {
-      if (genre !== "all" && !f.genres.includes(genre)) return false;
-      if (provider !== "all" && f.studio !== provider) return false;
-      if (country !== "all" && (f.country ?? "United States") !== country) return false;
-      if (fromYear !== "any" && f.year < Number(fromYear)) return false;
-      if (toYear !== "any" && f.year > Number(toYear)) return false;
-      if (minRating !== "any" && (getRatings(f).imdb ?? 0) < Number(minRating)) return false;
-      if (length === "short" && f.runtime >= 120) return false;
-      if (length === "medium" && (f.runtime < 120 || f.runtime >= 180)) return false;
-      if (length === "long" && f.runtime < 180) return false;
-      return true;
-    });
-    return [...list].sort((a, b) => {
-      switch (sort) {
-        case "rating":
-          return rankScore(b) - rankScore(a);
-        case "newest":
-          return b.year - a.year;
-        case "az":
-          return a.title.localeCompare(b.title);
-        default:
-          return (getRatings(b).tmdb ?? 0) - (getRatings(a).tmdb ?? 0);
-      }
-    });
-  }, [films, tab, genre, provider, country, fromYear, toYear, minRating, length, sort]);
+  useEffect(() => {
+    if (firstEffect.current) {
+      firstEffect.current = false;
+      return;
+    }
+    const controller = new AbortController();
+    setLoading(true);
+    setData((current) => ({ ...current, page: 1 }));
+    fetch(`/api/discover?${makeQuery(kind, filters, 1)}`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Discover request failed");
+        return response.json() as Promise<{ results: Film[]; page: number; totalPages: number; totalResults: number }>;
+      })
+      .then((next) => {
+        setData({ films: next.results, page: next.page, totalPages: next.totalPages, totalResults: next.totalResults });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setData({ films: [], page: 1, totalPages: 1, totalResults: 0 });
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [kind, filters]);
 
-  const surprise = () => {
-    const pool = tab === "collections" ? films : films.filter((f) => (f.contentKind === "series") === (tab === "series"));
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    if (pick) open(pick.slug);
+  const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
+    setFilters((current) => ({ ...current, [key]: value }));
+
+  const pickOne = () => {
+    if (data.films.length === 0) return;
+    const choice = data.films[Math.floor(Math.random() * data.films.length)];
+    if (choice) open(choice.slug);
   };
 
-  const selectCls =
-    "h-11 w-full appearance-none rounded-xl border border-white/10 bg-[#101416] pl-3.5 pr-9 text-[14px] font-medium text-white outline-none transition hover:border-white/25 focus:border-white/40 sm:w-auto";
+  const loadMore = async () => {
+    if (loadingMore || data.page >= data.totalPages) return;
+    const nextPage = data.page + 1;
+    setLoadingMore(true);
+    try {
+      const response = await fetch(`/api/discover?${makeQuery(kind, filters, nextPage)}`);
+      if (!response.ok) throw new Error("Could not load more titles");
+      const next = await response.json() as { results: Film[]; page: number; totalPages: number; totalResults: number };
+      setData((current) => ({
+        ...current,
+        films: [...current.films, ...next.results],
+        page: next.page,
+        totalPages: next.totalPages,
+        totalResults: next.totalResults,
+      }));
+    } catch {
+      // Keep already loaded results visible if the next TMDB page fails.
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
-  const selectWrap = (label: string, value: string, onChange: (v: string) => void, children: React.ReactNode) => (
-    <label key={label} className="relative w-[calc(50%-6px)] sm:w-auto">
+  const selectClass =
+    "h-10 max-w-full appearance-none rounded-full border border-white/[0.09] bg-white/[0.045] pl-4 pr-9 text-[12.5px] font-medium text-white/85 outline-none backdrop-blur-xl transition hover:border-white/20 hover:bg-white/[0.075] focus:border-white/30 sm:h-11 sm:text-[13px]";
+  const select = (label: string, value: string, onChange: (next: string) => void, options: ReadonlyArray<readonly [string, string]>) => (
+    <label key={label} className="relative min-w-0">
       <span className="sr-only">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={selectCls} aria-label={label}>
-        {children}
+      <select value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} className={selectClass}>
+        <option value="any">{label}: any</option>
+        {options.map(([optionValue, optionLabel]) => (
+          <option key={optionValue} value={optionValue}>{optionLabel}</option>
+        ))}
       </select>
-      <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+      <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-white/45" />
     </label>
   );
 
-  const tileGenres = genres.filter((g) => g !== "Action" && g !== "Adventure" && g !== "Action & Adventure");
-  const genreTiles = tileGenres.slice(0, showAllGenres ? tileGenres.length : 6);
-
-  const activeColl = collections.find((c) => c.name === activeCollection);
+  const spotlight = data.films[0];
+  const spotlightRatings = spotlight ? getRatings(spotlight) : undefined;
 
   return (
     <div className="shell">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[34px] font-extrabold tracking-tight text-white sm:text-[44px]">Discover</h1>
-        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-          <div className="no-scrollbar flex max-w-full overflow-x-auto rounded-[10px] border border-white/10 bg-white/[0.04] p-1" role="tablist" aria-label="Discover type">
-            {(
-              [
-                { value: "movie", label: "Movies" },
-                { value: "series", label: "Series" },
-                { value: "collections", label: "Collections" },
-              ] as Array<{ value: Tab; label: string }>
-            ).map((t) => (
+      <header className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brass/75">The Amovies collection</p>
+          <h1 className="mt-1.5 text-[30px] font-semibold tracking-[-0.035em] text-white sm:text-[38px]">
+            Discover movies and TV shows
+          </h1>
+        </div>
+        <p className="text-[12px] text-white/40">Trending, refreshed from TMDB</p>
+      </header>
+
+      <div className="flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="tablist" aria-label="Movies or TV shows" className="inline-flex rounded-full bg-white/[0.055] p-1">
+            {(["movie", "series"] as const).map((value) => (
               <button
-                key={t.value}
+                key={value}
                 type="button"
                 role="tab"
-                aria-selected={tab === t.value}
+                aria-selected={kind === value}
                 onClick={() => {
-                  setTab(t.value);
-                  setActiveCollection(null);
+                  setKind(value);
+                  setFilter("genre", "any");
                 }}
                 className={cn(
-                  "shrink-0 rounded-[10px] px-3.5 py-2 text-[13.5px] font-medium transition duration-200 sm:px-4 sm:text-[14px]",
-                  tab === t.value ? "bg-white/[0.16] text-white" : "text-white/70 hover:text-white",
+                  "h-8 rounded-full px-4 text-[12.5px] font-semibold transition duration-200 sm:h-9 sm:px-5 sm:text-[13px]",
+                  kind === value ? "bg-white text-[#101113] shadow-sm" : "text-white/60 hover:text-white",
                 )}
               >
-                {t.label}
+                {value === "movie" ? "Movies" : "TV shows"}
               </button>
             ))}
           </div>
+          {select("Genre", filters.genre, (value) => setFilter("genre", value), genres.map((genre) => [genre.slug, genre.name] as const))}
+          {select("Year", filters.year, (value) => setFilter("year", value), years.map((year) => [year, year] as const))}
+          {select("Rating", filters.rating, (value) => setFilter("rating", value), [
+            ["5", "5+"], ["6", "6+"], ["7", "7+"], ["8", "8+"], ["9", "9+"],
+          ])}
+          {select("Language", filters.language, (value) => setFilter("language", value), LANGUAGES)}
+          {select("Length", filters.length, (value) => setFilter("length", value), LENGTHS)}
+          {select("Service", filters.service, (value) => setFilter("service", value), PLATFORMS.map((platform) => [String(platform.id), platform.name] as const))}
           <button
             type="button"
-            onClick={surprise}
-            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-white/15 bg-white/[0.04] px-4 text-[13.5px] font-semibold text-white transition hover:border-white/35 hover:bg-white/[0.08] active:scale-[0.98] sm:text-[14px]"
+            onClick={pickOne}
+            disabled={data.films.length === 0}
+            className="inline-flex h-10 items-center gap-2 rounded-full px-3.5 text-[12.5px] font-semibold text-white/75 transition hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 sm:h-11 sm:px-4 sm:text-[13px]"
           >
-            <Shuffle size={16} /> Surprise me
+            <Shuffle size={14} /> Pick one for me
           </button>
+          {select("Sort", filters.sort, (value) => setFilter("sort", value as SortKey), SORTS)}
+        </div>
+        <div className="flex items-center justify-between border-b border-white/[0.07] pb-3 text-[11.5px] text-white/40">
+          <span>{data.totalResults.toLocaleString()} titles</span>
+          <span>{loading ? "Updating results…" : "Sorted by " + (SORTS.find(([value]) => value === filters.sort)?.[1] ?? "Most popular")}</span>
         </div>
       </div>
 
-      {tab === "collections" ? (
-        activeColl ? (
-          <div className="fade-up mt-8">
-            <button
-              type="button"
-              onClick={() => setActiveCollection(null)}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-neutral-400 transition hover:text-white"
-            >
-              <ArrowLeft size={14} /> All collections
-            </button>
-            <h2 className="mt-4 text-[24px] font-semibold text-white">{activeColl.name}</h2>
-            <p className="mt-1 text-[13px] text-neutral-500">
-              {activeColl.members.length} {activeColl.kindLabel}
-            </p>
-            <div className="mt-6 grid grid-cols-2 gap-x-3.5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-              {activeColl.members.map((film) => (
+      <section className="mt-6" aria-label="Results" aria-busy={loading || loadingMore}>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-[16px] font-semibold text-white">Results</h2>
+          {data.films.length > 0 ? (
+            <p className="text-[11px] text-white/35">Page {data.page} of {data.totalPages}</p>
+          ) : null}
+        </div>
+
+        {spotlight ? (
+          <article className="group relative mb-6 min-h-[250px] overflow-hidden rounded-[20px] bg-[#111315] ring-1 ring-white/[0.09] sm:min-h-[310px]">
+            {spotlight.backdrop ? (
+              <Image
+                src={spotlight.backdrop}
+                alt=""
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 1440px"
+                className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.015]"
+              />
+            ) : (
+              <Image src={spotlight.poster} alt="" fill priority sizes="100vw" className="object-cover object-[center_30%]" />
+            )}
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/65 to-black/15 sm:from-black/90 sm:via-black/55 sm:to-transparent" />
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
+            <div className="relative flex min-h-[250px] items-end p-5 sm:min-h-[310px] sm:p-8">
+              <div className="max-w-[620px]">
+                <p className="mb-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-brass/90">Trending now</p>
+                <h3 className="text-balance text-[25px] font-semibold leading-tight tracking-[-0.025em] text-white sm:text-[34px]">
+                  {spotlight.title}
+                </h3>
+                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] font-medium text-white/75">
+                  {spotlightRatings?.tmdb != null ? <span className="inline-flex items-center gap-1"><Star size={12} className="fill-brass text-brass" />{spotlightRatings.tmdb.toFixed(1)}</span> : null}
+                  <span>{spotlight.year}</span>
+                  <span>{spotlight.contentKind === "series" ? "TV show" : "Movie"}</span>
+                  {spotlight.genres.slice(0, 2).map((genre) => <span key={genre}>{genre}</span>)}
+                </p>
+                {spotlight.synopsis ? (
+                  <p className="mt-2 line-clamp-2 max-w-[580px] text-[12.5px] leading-relaxed text-white/70 sm:text-[13.5px]">
+                    {spotlight.synopsis}
+                  </p>
+                ) : null}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openPlayer(spotlight)}
+                    className="inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-[12px] font-semibold text-black transition hover:bg-white/85 active:scale-[0.98]"
+                  >
+                    <Play size={14} className="fill-current" /> Play
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => router.push(`/film/${spotlight.slug}`)}
+                    className="inline-flex h-9 items-center rounded-full bg-white/10 px-4 text-[12px] font-semibold text-white backdrop-blur-md transition hover:bg-white/[0.17] active:scale-[0.98]"
+                  >
+                    More info
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        ) : null}
+
+        {data.films.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/10 px-6 py-16 text-center">
+            <p className="text-[14px] font-medium text-white/70">No titles match these filters.</p>
+            <p className="mt-1 text-[12px] text-white/40">Try changing a filter to see more from TMDB.</p>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-x-3.5 gap-y-7 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+              {data.films.slice(1).map((film) => (
                 <FilmCard key={film.slug} film={film} className={watchedCls(film.slug)} />
               ))}
             </div>
-          </div>
-        ) : (
-          <div className="fade-up mt-8">
-            <label className="relative block max-w-xl">
-              <span className="sr-only">Search collections</span>
-              <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" />
-              <input
-                value={collectionQuery}
-                onChange={(e) => setCollectionQuery(e.target.value)}
-                placeholder="Search collections…(e.g. Marvel, Star Wars, Harry Potter)"
-                className="h-12 w-full rounded-[10px] border border-white/10 bg-white/[0.04] pl-11 pr-4 text-[14px] text-white placeholder:text-neutral-500 outline-none transition focus:border-white/35"
-              />
-            </label>
-            <p className="mt-7 flex items-center gap-2 text-[15px] font-medium text-neutral-300">
-              <Library size={16} className="text-neutral-500" /> All collections
-            </p>
-            {filteredCollections.length === 0 ? (
-              <p className="mt-10 text-center text-[14px] text-neutral-500">No collections match “{collectionQuery}”.</p>
-            ) : (
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredCollections.map((coll) => (
-                  <button
-                    key={coll.name}
-                    type="button"
-                    onClick={() => setActiveCollection(coll.name)}
-                    className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03] text-left transition duration-200 hover:border-white/[0.18]"
-                  >
-                    <div className="relative flex h-[170px] items-center justify-center overflow-hidden bg-[radial-gradient(70%_100%_at_50%_0%,rgba(255,255,255,0.07),transparent_70%)]">
-                      {coll.members.slice(0, 4).map((member, i) => {
-                        const offsets = ["-rotate-6 -ml-0 z-10", "rotate-0 z-20 -ml-7", "rotate-3 z-10 -ml-7", "rotate-6 z-0 -ml-7 hidden sm:block"];
-                        return (
-                          <div
-                            key={member.slug}
-                            className={cn(
-                              "relative aspect-[2/3] w-[96px] shrink-0 overflow-hidden rounded-lg shadow-[0_18px_40px_rgba(0,0,0,0.6)] ring-1 ring-white/15 transition duration-300 group-hover:scale-[1.03]",
-                              offsets[i] ?? "",
-                            )}
-                          >
-                            <Image src={member.poster} alt="" fill sizes="96px" className="object-cover" />
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <div className="p-4">
-                      <p className="truncate text-[15px] font-semibold text-white">{coll.name}</p>
-                      <p className="mt-0.5 text-[13px] text-neutral-500">
-                        {coll.members.length} {coll.kindLabel}
-                      </p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )) : (
-          <>
-            <div className="fade-up mt-7 flex flex-wrap gap-2.5">
-              {selectWrap("Genre", genre, setGenre, (
-                <>
-                  <option value="all">All genres</option>
-                  {genres.map((g) => (
-                    <option key={g} value={g}>{g}</option>
-                  ))}
-                </>
-              ))}
-              {selectWrap("Provider", provider, setProvider, (
-                <>
-                  <option value="all">All providers</option>
-                  {providers.map((p) => (
-                    <option key={p} value={p}>{p}</option>
-                  ))}
-                </>
-              ))}
-              {selectWrap("Sort", sort, (v) => setSort(v as SortKey), (
-                <>
-                  {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
-                    <option key={k} value={k}>{SORT_LABELS[k]}</option>
-                  ))}
-                </>
-              ))}
-              {selectWrap("From year", fromYear, setFromYear, (
-                <>
-                  <option value="any">From year</option>
-                  {years.map((y) => (
-                    <option key={y} value={y}>{y}</option>
-                  ))}
-                </>
-              ))}
-              {selectWrap("To year", toYear, setToYear, (
-                <>
-                  <option value="any">To year</option>
-                  {[...years].reverse().map((y) => (
-                    <option key={y} value={y}>{y}</option>
-                  ))}
-                </>
-              ))}
-              <label className="relative w-[calc(50%-6px)] sm:w-auto">
-                <span className="sr-only">Country</span>
-                <Globe2 size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
-                <select value={country} onChange={(e) => setCountry(e.target.value)} className={cn(selectCls, "pl-9")} aria-label="Country">
-                  <option value="all">All countries</option>
-                  {countries.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-                <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-              </label>
-              {selectWrap("Rating", minRating, setMinRating, (
-                <>
-                  <option value="any">Any rating</option>
-                  <option value="7">IMDb 7+</option>
-                  <option value="8">IMDb 8+</option>
-                  <option value="8.5">IMDb 8.5+</option>
-                  <option value="9">IMDb 9+</option>
-                </>
-              ))}
-              {selectWrap("Length", length, (v) => setLength(v as (typeof LENGTHS)[number]["value"]), (
-                <>
-                  {LENGTHS.map((l) => (
-                    <option key={l.value} value={l.value}>{l.label}</option>
-                  ))}
-                </>
-              ))}
-            </div>
-
-            <ForYouBox className="mt-8" />
-
-            <section className="mt-10" aria-label="Browse by genre">
-              <h2 className="text-[20px] font-semibold text-white">Browse by genre</h2>
-              <div className="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                {genreTiles.map((g) => {
-                  const members = films.filter((f) => f.genres.includes(g) && (f.contentKind === "series") === (tab === "series"));
-                  const hero = members[0];
-                  const side = members.slice(1, 3);
-                  return (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={() => router.push(`/genre/${genreSlug(g)}`)}
-                      aria-pressed={genre === g}
-                      className={cn(
-                        "group relative flex h-[148px] overflow-hidden rounded-2xl text-left ring-1 transition duration-200",
-                        genre === g ? "ring-2 ring-white" : "ring-white/[0.08] hover:ring-white/25",
-                      )}
-                    >
-                      <div className="relative w-1/2 shrink-0 overflow-hidden">
-                        {hero ? <Image src={hero.poster} alt="" fill sizes="220px" className="object-cover transition duration-500 group-hover:scale-[1.04]" /> : null}
-                      </div>
-                      <div className="flex w-1/2 flex-col">
-                        {side.map((m) => (
-                          <div key={m.slug} className="relative flex-1 overflow-hidden">
-                            <Image src={m.poster} alt="" fill sizes="220px" className="object-cover" />
-                          </div>
-                        ))}
-                        {side.length === 0 ? <div className="flex-1 bg-[#141414]" /> : null}
-                        {side.length === 1 ? <div className="flex-1 bg-[#141414]" /> : null}
-                      </div>
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
-                      <span className="absolute bottom-3.5 left-4 text-[19px] font-bold text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.7)]">{g}</span>
-{null}
-                    </button>
-                  );
-                })}
-              </div>
-              {tileGenres.length > 6 ? (
+            {data.page < data.totalPages ? (
+              <div className="mt-8 flex justify-center">
                 <button
                   type="button"
-                  onClick={() => setShowAllGenres((v) => !v)}
-                  className="mt-5 block text-[13.5px] font-medium text-neutral-400 transition hover:text-white"
+                  onClick={() => void loadMore()}
+                  disabled={loadingMore}
+                  className="inline-flex h-10 items-center rounded-full border border-white/[0.12] bg-white/[0.04] px-5 text-[12px] font-semibold text-white/75 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white disabled:opacity-50"
                 >
-                  {showAllGenres ? "Show fewer genres" : "Show all genres"}
+                  {loadingMore ? "Loading…" : "Load more"}
                 </button>
-              ) : null}
-            </section>
-
-            <section className="fade-up mt-12" aria-label="Results">
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 className="text-[20px] font-semibold text-white">
-                  {sort === "rating" ? `Top rated ${tab === "series" ? "series" : "movies"}` : `Popular ${tab === "series" ? "series" : "movies"}`}
-                </h2>
-{null}
               </div>
-              {results.length === 0 ? (
-                <p className="mt-10 rounded-2xl border border-dashed border-white/10 px-6 py-16 text-center text-[14px] text-neutral-400">
-                  No titles match all those filters — try widening the year or rating range.
-                </p>
-              ) : (
-                <div className="mt-6 grid grid-cols-2 gap-x-3.5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-                  {results.map((film) => (
-                    <FilmCard key={film.slug} film={film} className={watchedCls(film.slug)} />
-                  ))}
-                </div>
-              )}
-            </section>
+            ) : null}
           </>
         )}
+      </section>
     </div>
   );
 }

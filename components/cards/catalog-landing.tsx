@@ -5,6 +5,7 @@ import { LandscapeCard } from "@/components/cards/landscape-card";
 import { RankedRow } from "@/components/cards/ranked-row";
 import { ScrollRow } from "@/components/cards/scroll-row";
 import { getFilms } from "@/lib/server/catalog";
+import { withoutDetailPayloads } from "@/lib/film-projection";
 import { rankScore } from "@/lib/ratings";
 import type { Film } from "@/lib/types";
 
@@ -15,7 +16,7 @@ const UPCOMING_PILLS = ["In 2 days", "In 3 days", "Next week", "In 5 days", "Com
  * genre pill rail, then the usual poster rows for that kind of title.
  */
 export async function CatalogLanding({ kind }: { kind: "movie" | "series" }) {
-  const films = await getFilms();
+  const films = withoutDetailPayloads(await getFilms());
   const isSeries = kind === "series";
   const pool = films.filter((f) => (f.contentKind === "series") === isSeries && f.collection !== "Open Cinema");
   const byTmdb = [...pool].sort((a, b) => (b.ratings?.tmdb ?? 0) - (a.ratings?.tmdb ?? 0));
@@ -48,7 +49,7 @@ export async function CatalogLanding({ kind }: { kind: "movie" | "series" }) {
         <Hero films={heroFilms} />
         <div className="relative z-10 space-y-14 pb-20 pt-8 sm:space-y-16">
           {genrePills}
-          <FilmRow title="Trending series this week" films={byTmdb.slice(0, 10)} href="/discover?type=series" priorityCount={4} />
+          <FilmRow title="Trending series this week" films={byTmdb.slice(0, 10)} href="/discover?type=series" />
           <ScrollRow title="Upcoming seasons" href="/series">
             {pool.map((film: Film, index: number) => (
               <LandscapeCard
@@ -74,7 +75,7 @@ export async function CatalogLanding({ kind }: { kind: "movie" | "series" }) {
       <Hero films={heroFilms} />
       <div className="relative z-10 space-y-14 pb-20 pt-8 sm:space-y-16">
         {genrePills}
-        <FilmRow title="Trending movies this week" films={byTmdb.slice(0, 12)} href="/discover?type=movie" priorityCount={4} />
+        <FilmRow title="Trending movies this week" films={byTmdb.slice(0, 12)} href="/discover?type=movie" />
         <RankedRow title="Top 10 movies on Amovies" films={byImdb.slice(0, 10)} />
         {certified.length >= 2 ? <FilmRow title="Certified fresh" films={certified} href="/discover?type=movie" /> : null}
         <FilmRow title="Popular movies" films={byTmdb.slice(0, 12)} href="/discover?type=movie" />

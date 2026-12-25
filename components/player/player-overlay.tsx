@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { cn } from "@/lib/format";
 import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
 import { recordClick } from "@/lib/clicks";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 import {
   DEFAULT_EMBED_SOURCE,
   EMBED_SOURCES,
@@ -53,6 +54,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [pending, setPending] = useState<{ film: Film; selection: PlaySelection } | null>(null);
   const [closing, setClosing] = useState(false);
   const timerRef = useRef<number | undefined>(undefined);
+  const activeRef = useRef(false);
+  const hasHistoryEntryRef = useRef(false);
+  const closingFromPopRef = useRef(false);
 
   const start = useCallback((next: Film, sel: PlaySelection, nextSource: EmbedSourceId) => {
     window.clearTimeout(timerRef.current);
@@ -67,6 +71,16 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       window.clearTimeout(timerRef.current);
       setClosing(false);
       recordClick(next.slug);
+      closingFromPopRef.current = false;
+      if (!activeRef.current) {
+        window.history.pushState(
+          { ...(window.history.state ?? {}), amoviesPlayerOverlay: true },
+          "",
+          window.location.href,
+        );
+        hasHistoryEntryRef.current = true;
+      }
+      activeRef.current = true;
       // TMDB titles play through the multi-source embed layer — let the
       // viewer pick a source (Vidrift is preselected as the default).
       if (isTmdbFilmSlug(next.slug)) {
@@ -79,6 +93,16 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   );
 
   const close = useCallback(() => {
+    if (!activeRef.current) return;
+    if (hasHistoryEntryRef.current && !closingFromPopRef.current) {
+      closingFromPopRef.current = true;
+      window.history.back();
+      return;
+    }
+    activeRef.current = false;
+    hasHistoryEntryRef.current = false;
+    closingFromPopRef.current = false;
+    setPending(null);
     setClosing(true);
     timerRef.current = window.setTimeout(() => {
       setFilm(null);
@@ -86,7 +110,26 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }, 300);
   }, []);
 
-  const cancelPending = useCallback(() => setPending(null), []);
+  const cancelPending = useCallback(() => close(), [close]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (!activeRef.current) return;
+      closingFromPopRef.current = true;
+      hasHistoryEntryRef.current = false;
+      activeRef.current = false;
+      setPending(null);
+      setClosing(true);
+      window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => {
+        setFilm(null);
+        setClosing(false);
+        closingFromPopRef.current = false;
+      }, 300);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   useEffect(() => {
     if (!film && !pending) return;
@@ -102,15 +145,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     if (!film && !pending) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (pending) setPending(null);
-      else close();
+      close();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.clearTimeout(timerRef.current);
     };
   }, [film, pending, close]);
+
+  useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
   const value = useMemo(() => ({ openPlayer }), [openPlayer]);
   const isTmdb = film ? isTmdbFilmSlug(film.slug) : false;
@@ -150,6 +193,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 episode={episode}
                 source={source}
                 onExit={close}
+                onFallback={() => {
+                  setFilm(null);
+                  setPending({ film, selection });
+                }}
               />
             ) : (
               <PlayerShell film={film} next={null} onClose={close} />
@@ -173,6 +220,8 @@ function SourceChooser({
   onPick: (source: EmbedSourceId) => void;
   onClose: () => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef);
   const isSeries = film.contentKind === "series";
   const season = selection.season ?? 1;
   const episode = selection.episode ?? 1;
@@ -180,14 +229,17 @@ function SourceChooser({
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-[120] flex items-end justify-center sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={`Choose a source for ${film.title}`}
+      tabIndex={-1}
     >
       <button
         type="button"
         aria-label="Close source picker"
+        data-dialog-dismiss
         onClick={onClose}
         className="modal-backdrop-in absolute inset-0 cursor-default bg-black/80 backdrop-blur-sm"
       />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ForYouClient } from "@/components/pages/for-you-client";
+import { withoutDetailPayloads } from "@/lib/film-projection";
 import { getFilms } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
@@ -14,6 +15,6 @@ export default async function ForYouPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   const { q } = await searchParams;
-  const films = await getFilms().catch(() => []);
+  const films = withoutDetailPayloads(await getFilms().catch(() => []));
   return <ForYouClient films={films} initialQuery={q ?? ""} />;
 }

@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
-// Enables Cloudflare bindings in `next dev` (no-op in production builds).
-initOpenNextCloudflareForDev();
+// Enables local Cloudflare bindings in `next dev` only. Keeping this out of
+// production builds also avoids booting Miniflare inside Next's build workers.
+if (process.env.NODE_ENV === "development") initOpenNextCloudflareForDev();
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -26,6 +27,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    // Dynamic pages cannot be shared-cached because of the per-request CSP
+    // nonce. Keep visited RSC payloads in the client router cache briefly so
+    // back/forward and repeat navigation stay instant.
+    staleTimes: {
+      dynamic: 30,
+    },
   },
   images: {
     formats: ["image/avif", "image/webp"],
@@ -44,6 +51,16 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        // The bundled Open Cinema artwork is content-stable and unhashed.
+        source: "/media/artwork/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=86400",
+          },
+        ],
       },
     ];
   },

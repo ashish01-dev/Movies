@@ -37,13 +37,17 @@ export function MyListButton({
         aria-label={active ? `Remove ${title} from your list` : `Add ${title} to your list`}
         title={active ? "In My List" : "Add to My List"}
         className={cn(
-          "grid h-11 w-11 place-items-center rounded-[10px] border backdrop-blur-md transition duration-200 active:scale-95 sm:h-12 sm:w-12",
+          "group grid h-11 w-11 place-items-center rounded-full border backdrop-blur-md transition duration-200 active:scale-95 sm:h-12 sm:w-12",
           active
             ? "border-white bg-white text-black"
             : "border-white/30 bg-black/35 text-white hover:border-white/60 hover:bg-black/55",
         )}
       >
-        {active ? <Check size={19} strokeWidth={2.5} /> : <Plus size={19} strokeWidth={2.5} />}
+        {active ? (
+          <Check size={19} strokeWidth={2.5} className="transition-transform duration-200 group-active:scale-75" />
+        ) : (
+          <Plus size={19} strokeWidth={2.5} className="transition-transform duration-200 group-active:scale-75" />
+        )}
       </button>
     );
   }

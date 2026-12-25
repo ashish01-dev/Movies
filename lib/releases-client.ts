@@ -12,9 +12,11 @@ export interface ReleasesPayload {
 let cached: ReleasesPayload | null = null;
 let cachedAt = 0;
 let inflight: Promise<ReleasesPayload> | null = null;
+let restoredFromSession = false;
 /** Successful payloads stay fresh for five minutes; failures retry on next mount. */
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 9000;
+const SESSION_KEY = "nocturne:releases:v1";
 
 function normalise(data: Partial<ReleasesPayload>): ReleasesPayload {
   return {
@@ -33,6 +35,32 @@ function normalise(data: Partial<ReleasesPayload>): ReleasesPayload {
   };
 }
 
+/** Reuse the fresh feed after a reload/return in the same browser tab. */
+function restoreSessionCache() {
+  if (restoredFromSession || typeof window === "undefined") return;
+  restoredFromSession = true;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw) as { at?: unknown; payload?: unknown };
+    if (typeof saved.at !== "number" || Date.now() - saved.at >= CACHE_TTL_MS) return;
+    if (!saved.payload || typeof saved.payload !== "object") return;
+    cached = normalise(saved.payload as Partial<ReleasesPayload>);
+    cachedAt = saved.at;
+  } catch {
+    // Storage unavailable/corrupt — fall back to the network.
+  }
+}
+
+function saveSessionCache() {
+  if (!cached) return;
+  try {
+    window.sessionStorage.setItem(SESSION_KEY, JSON.stringify({ at: cachedAt, payload: cached }));
+  } catch {
+    // Storage full/blocked — the in-memory cache still works for this page.
+  }
+}
+
 /**
  * One shared request for every live TMDB homepage row (hero, Newly
  * released, New episodes, trending tabs, Top 10 by platform). Every
@@ -40,6 +68,7 @@ function normalise(data: Partial<ReleasesPayload>): ReleasesPayload {
  * successful payloads stay cached, failures reset so a later mount retries.
  */
 export function loadReleases(): Promise<ReleasesPayload> {
+  restoreSessionCache();
   if (cached && Date.now() - cachedAt < CACHE_TTL_MS) return Promise.resolve(cached);
   if (!inflight) {
     const controller = new AbortController();
@@ -56,6 +85,7 @@ export function loadReleases(): Promise<ReleasesPayload> {
         const payload = normalise(data);
         cached = payload;
         cachedAt = Date.now();
+        saveSessionCache();
         inflight = null;
         window.clearTimeout(timer);
         return payload;

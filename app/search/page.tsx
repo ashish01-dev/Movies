@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SearchClient } from "@/components/pages/search-client";
+import { withoutDetailPayloads } from "@/lib/film-projection";
 import { getFilms } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SearchPage() {
-  const films = await getFilms();
+  const films = withoutDetailPayloads(await getFilms());
   return (
     <main className="pb-28 pt-24 sm:pt-32">
       <Suspense

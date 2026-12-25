@@ -217,9 +217,7 @@ export function ProfileMenu() {
     setBusy(false);
     setDialogOpen(false);
     toast.success(welcome, {
-      description: supabaseReady
-        ? "Your list and progress sync with your account."
-        : "Demo account — your list and progress stay in this browser only.",
+      description: "Demo account — your list and progress stay in this browser only.",
     });
   };
 
@@ -401,7 +399,7 @@ export function ProfileMenu() {
       <GlassMenu key={`menu-${glassKey}`}>
         <GlassMenuTrigger
           aria-label={user ? `Account menu for ${user.name}` : "Account menu — sign in"}
-          className="h-[46px]! w-[46px]! min-w-[46px]! rounded-full! border-white/20! bg-black/25! px-0! text-white backdrop-blur-xl"
+          className="h-[46px]! w-[46px]! min-w-[46px]! rounded-full! border-white/25! bg-black/40! px-0! text-white shadow-[0_8px_32px_rgba(0,0,0,0.35)]! backdrop-blur-2xl! backdrop-saturate-150!"
         >
           <span className="relative grid place-items-center">
             {user ? (
@@ -530,11 +528,11 @@ export function ProfileMenu() {
                 <div className="flex flex-col gap-4">
                   <div>
                     <h2 className="text-[18px] font-semibold leading-snug text-white">
-                      {supabaseReady ? "Sign in to sync your list" : "Sign in on this device"}
+                      {supabaseReady ? "Sign in to your account" : "Sign in on this device"}
                     </h2>
                     <p className="mt-1 text-[13.5px] leading-snug text-white/70">
                       {supabaseReady
-                        ? "Your list, progress and new episode alerts on every device."
+                        ? "Account sign-in is available. Your list and progress remain in this browser for now."
                         : "Demo account only — your list and progress stay in this browser."}
                     </p>
                   </div>
@@ -658,18 +656,18 @@ export function ProfileMenu() {
                     {supabaseReady ? (
                       <ul className="mt-2 hidden flex-col gap-1.5 text-[12.5px] text-white/80 sm:flex sm:text-[13px]">
                         <li className="flex items-center gap-2">
-                          <FolderOpen size={14} className="shrink-0 text-sky-300" /> Your list and folders on every device
+                          <FolderOpen size={14} className="shrink-0 text-sky-300" /> Manage a profile and saved account
                         </li>
                         <li className="flex items-center gap-2">
-                          <History size={14} className="shrink-0 text-sky-300" /> Continue watching wherever you left off
+                          <History size={14} className="shrink-0 text-sky-300" /> Sign in with Google or email
                         </li>
                         <li className="flex items-center gap-2">
-                          <BellRing size={14} className="shrink-0 text-sky-300" /> New episode alerts for shows you follow
+                          <BellRing size={14} className="shrink-0 text-sky-300" /> Device-local list and progress are not synced yet
                         </li>
                       </ul>
                     ) : null}
                     <p className="mt-1.5 text-[12.5px] text-white/70 sm:hidden">
-                      {supabaseReady ? "Your list, progress & alerts on every device." : "Demo account — saved on this device only."}
+                      {supabaseReady ? "Account sign-in is available; list and progress stay on this device for now." : "Demo account — saved on this device only."}
                     </p>
                     {!supabaseReady ? (
                       <p className="mt-2 text-[12.5px] leading-snug text-white/65">
@@ -738,7 +736,7 @@ export function ProfileMenu() {
                     }}
                     className="-ml-0.5 inline-flex items-center gap-1 self-start text-[13.5px] font-medium text-white/70 transition hover:text-white"
                   >
-                    <ChevronLeft size={16} /> Back to sign in
+                    <ChevronLeft size={16} /> Sign in
                   </button>
                   <div>
                     <h2 className="text-[18px] font-semibold leading-snug text-white">Reset your password</h2>

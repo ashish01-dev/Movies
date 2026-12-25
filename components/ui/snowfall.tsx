@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSettings } from "@/lib/settings";
+import { isWinterWindow } from "@/lib/seasonal";
 
 interface Flake {
   x: number;
@@ -21,9 +22,17 @@ interface Flake {
 export function Snowfall() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const settings = useSettings();
+  const [winterWindow, setWinterWindow] = useState(false);
+  const enabled = settings.snowfall && settings.seasonalTheme === "Auto" && winterWindow;
 
-  const seasonalOff = settings.seasonalTheme === "Off";
-  const enabled = settings.snowfall && !seasonalOff;
+  useEffect(() => {
+    const syncWindow = () => {
+      setWinterWindow(isWinterWindow(new Date()));
+    };
+    syncWindow();
+    window.addEventListener("focus", syncWindow);
+    return () => window.removeEventListener("focus", syncWindow);
+  }, []);
 
   useEffect(() => {
     if (!enabled || settings.reduceMotion) return;

@@ -63,7 +63,10 @@ to any previous version.
 - ISR/prerender pages are cached in R2 (`NEXT_INC_CACHE_R2_BUCKET`, see
   `open-next.config.ts`) and served from the edge across isolates.
 - Security headers (CSP, HSTS, nosniff, frame/referrer/permissions policies) are sent by
-  `next.config.ts`; public APIs are per-IP rate-limited in-isolate.
+  `next.config.ts`; public APIs have an in-isolate burst limiter. This is not a
+  durable quota: configure Cloudflare rate limiting/WAF rules for `/api/search`
+  (especially AI search) before relying on it to cap upstream spend. Isolate
+  memory is not shared across requests or deployments.
 
 ## Cloudflare performance settings worth checking (dashboard)
 
@@ -79,6 +82,8 @@ Zone-level toggles apply to a custom domain (not `workers.dev`); worker-level on
 - **Workers Builds:** build command `npm run build` now produces the OpenNext bundle itself
   (see `scripts/build.mjs`), or set it explicitly to `npx opennextjs-cloudflare build`;
   deploy command `npx wrangler deploy`.
+- Keep a Linux CI build (WSL or hosted runner) authoritative; OpenNext warns that its
+  Windows build path is not fully supported.
 
 ## Supabase auth setup (Google + email)
 

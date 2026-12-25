@@ -2,13 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
-import type { SearchItem } from "@/lib/types";
 
 interface SearchPaletteContextValue {
   open: () => void;
   close: () => void;
   isOpen: boolean;
-  films: SearchItem[];
 }
 
 /**
@@ -29,13 +27,7 @@ function isTypingTarget(target: EventTarget | null) {
   );
 }
 
-export function SearchProvider({
-  films,
-  children,
-}: {
-  films: SearchItem[];
-  children: React.ReactNode;
-}) {
+export function SearchProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   const open = useCallback(() => router.push("/search"), [router]);
@@ -58,7 +50,7 @@ export function SearchProvider({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [router]);
 
-  const value = useMemo(() => ({ open, close, isOpen: false, films }), [open, close, films]);
+  const value = useMemo(() => ({ open, close, isOpen: false }), [open, close]);
 
   return <SearchPaletteContext.Provider value={value}>{children}</SearchPaletteContext.Provider>;
 }

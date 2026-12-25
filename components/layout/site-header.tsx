@@ -144,10 +144,10 @@ export function SiteHeader() {
             scrolled ? "opacity-100" : "opacity-0",
           )}
         />
-        <div className="relative px-3 pt-2.5 sm:px-4 sm:pt-3 lg:px-0 lg:pt-0">
+        <div className="relative px-3 pt-2.5 sm:px-4 sm:pt-3 lg:mx-auto lg:max-w-[1600px] lg:px-10 lg:pt-3">
           {/* On phones/tablets the whole top bar floats as one glass capsule
               (like the bottom tab bar); desktop keeps its separate pills. */}
-          <div className="relative mx-auto flex h-[54px] max-w-[1600px] items-center justify-between gap-3 rounded-full border border-white/15 bg-black/30 px-2.5 shadow-[0_10px_34px_rgba(0,0,0,0.42)] backdrop-blur-xl backdrop-saturate-150 sm:h-[56px] sm:px-3 lg:h-[72px] lg:rounded-none lg:border-transparent lg:bg-transparent lg:px-12 lg:shadow-none lg:backdrop-blur-none">
+          <div className="site-nav-frost relative mx-auto flex h-[54px] max-w-[1600px] items-center justify-between gap-3 rounded-full border-0 bg-black/30 px-2.5 shadow-[0_10px_34px_rgba(0,0,0,0.42)] backdrop-blur-xl backdrop-saturate-150 sm:h-[56px] sm:px-3 lg:mx-auto lg:h-[58px] lg:max-w-[1440px] lg:rounded-full lg:bg-black/25 lg:px-3 lg:shadow-[0_12px_36px_rgba(0,0,0,0.24)] lg:backdrop-blur-2xl lg:backdrop-saturate-150">
           {/* Brand stays visible: full wordmark at the top, compact mark on scroll. */}
           <div className="flex shrink-0 items-center">
             <Logo compact={scrolled} />
@@ -155,7 +155,7 @@ export function SiteHeader() {
 
           <nav aria-label="Primary" className="absolute left-1/2 hidden -translate-x-1/2 lg:block">
             {/* 7movies-style pill: frosted blur, hairline border, white active tab */}
-            <div className="flex h-[46px] items-center gap-1 rounded-full border border-white/20 bg-black/25 p-1 text-white shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150">
+            <div className="flex h-[46px] items-center gap-1 rounded-full bg-black/35 p-1 text-white shadow-[0_8px_32px_rgba(0,0,0,0.28)] backdrop-blur-2xl backdrop-saturate-150">
               {NAV.map((link) => {
                 const active = isActive(link.href, link.label);
                 return (
@@ -191,7 +191,7 @@ export function SiteHeader() {
             {/* Right-side actions — frosted pill on desktop; inside the floating
                 capsule on phones the outer surface provides the glass. */}
             <div
-              className="flex h-10 items-center gap-0.5 rounded-full text-white [&_svg]:size-[18px] lg:h-[46px] lg:gap-1 lg:border lg:border-white/20 lg:bg-black/25 lg:p-1 lg:shadow-[0_8px_32px_rgba(0,0,0,0.35)] lg:backdrop-blur-xl lg:backdrop-saturate-150"
+              className="flex h-10 items-center gap-0.5 rounded-full text-white [&_svg]:size-[18px] lg:h-[46px] lg:gap-1 lg:bg-black/35 lg:p-1 lg:shadow-[0_8px_32px_rgba(0,0,0,0.28)] lg:backdrop-blur-2xl lg:backdrop-saturate-150"
               role="toolbar"
               aria-label="Quick actions"
             >
@@ -255,7 +255,7 @@ export function SiteHeader() {
               <button
                 type="button"
                 aria-label={user ? `Account menu for ${user.name}` : "Account menu — sign in"}
-                className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full border border-white/20 bg-black/25 shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150 transition hover:bg-black/40 active:scale-95"
+                className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full border border-white/25 bg-black/40 shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-2xl backdrop-saturate-150 transition hover:bg-black/50 active:scale-95"
                 onPointerEnter={preloadProfile}
                 onFocus={preloadProfile}
                 onClick={() => {
@@ -445,7 +445,7 @@ export function SiteHeader() {
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="relative mx-auto w-full max-w-[400px]">
-          <div className="flex w-full items-center gap-1 rounded-full border border-white/20 bg-black/30 p-1 text-white shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-xl backdrop-saturate-150">
+          <div className="flex w-full items-center gap-1 rounded-full bg-black/35 p-1 text-white shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-xl backdrop-saturate-150">
             {NAV.map((link) => {
               const Icon = link.icon;
               const active = isActive(link.href, link.label);

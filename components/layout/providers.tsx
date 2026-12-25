@@ -8,7 +8,6 @@ import { MyListProvider } from "@/components/auth/my-list-provider";
 import { SearchProvider } from "@/components/auth/search-provider";
 import { Toaster } from "@/components/ui/toaster";
 import { useSettings } from "@/lib/settings";
-import type { Film, SearchItem } from "@/lib/types";
 
 // Apply classes before the browser paints on the client so the glass fallback
 // never flashes on when the Liquid Glass setting is off.
@@ -27,21 +26,13 @@ function SettingsEffects() {
   return null;
 }
 
-export function Providers({
-  films,
-  catalog,
-  children,
-}: {
-  films: SearchItem[];
-  catalog: Film[];
-  children: React.ReactNode;
-}) {
+export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <MyListProvider>
         <PlayerProvider>
-          <MediaModalProvider films={catalog}>
-            <SearchProvider films={films}>{children}</SearchProvider>
+          <MediaModalProvider>
+            <SearchProvider>{children}</SearchProvider>
             <Toaster />
             <SettingsEffects />
           </MediaModalProvider>

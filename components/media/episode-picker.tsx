@@ -6,6 +6,7 @@ import { Check, Loader2, Play } from "lucide-react";
 import { usePlayer } from "@/components/player/player-overlay";
 import { parseTmdbSlug } from "@/components/player/vidrift-player";
 import { getProgress, PROGRESS_EVENT } from "@/lib/progress";
+import { useSettings } from "@/lib/settings";
 import { cn } from "@/lib/format";
 import type { Film } from "@/lib/types";
 
@@ -39,6 +40,7 @@ export function EpisodePicker({
   heading?: boolean;
 }) {
   const { openPlayer } = usePlayer();
+  const settings = useSettings();
   const parsed = parseTmdbSlug(film.slug);
   const seasons = useMemo(() => {
     const fromDetails = film.seasonDetails?.map((s) => s.season).filter((n) => n > 0) ?? [];
@@ -147,7 +149,11 @@ export function EpisodePicker({
                   key={ep.number}
                   type="button"
                   onClick={() => play(ep.number)}
-                  aria-label={`Play season ${season} episode ${ep.number}: ${ep.name}`}
+                  aria-label={
+                    settings.spoilerMode
+                      ? `Play season ${season} episode ${ep.number}`
+                      : `Play season ${season} episode ${ep.number}: ${ep.name}`
+                  }
                   className={cn(
                     "group flex items-center gap-3 rounded-xl border p-2.5 text-left transition duration-200 hover:border-white/20 hover:bg-white/[0.06] active:scale-[0.99] sm:gap-4 sm:p-3",
                     isLastWatched
@@ -155,7 +161,7 @@ export function EpisodePicker({
                       : "border-white/[0.07] bg-white/[0.03]",
                   )}
                 >
-                  <span className="relative aspect-video w-[104px] shrink-0 overflow-hidden rounded-lg bg-[#121114] sm:w-[128px]">
+                  <span className={cn("relative aspect-video w-[104px] shrink-0 overflow-hidden rounded-lg bg-[#121114] sm:w-[128px]", settings.spoilerMode && "select-none blur-[7px]")}>
                     {ep.still ? (
                       <Image src={ep.still} alt="" fill sizes="128px" loading="lazy" className="object-cover" />
                     ) : (
@@ -166,7 +172,7 @@ export function EpisodePicker({
                     </span>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-semibold text-white">
+                    <span className={cn("block truncate text-[14px] font-semibold text-white", settings.spoilerMode && "select-none blur-[7px]")}>
                       {ep.number}. {ep.name}
                     </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-neutral-400">

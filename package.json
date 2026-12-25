@@ -7,6 +7,7 @@
     "dev": "next dev",
     "build": "node scripts/build.mjs",
     "start": "next start",
+    "test": "node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "ingest": "node scripts/ingest.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
@@ -31,6 +32,11 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^5",
     "wrangler": "^4.173.1"
+  },
+  "overrides": {
+    "@node-minify/terser": {
+      "terser": "^5.51.4"
+    }
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

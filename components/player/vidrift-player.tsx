@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { clearProgress, getProgress, saveProgress } from "@/lib/progress";
 import { markWatched } from "@/lib/watched";
 import { loadSettings } from "@/lib/settings";
+import { qualityLabel } from "@/lib/player-quality";
 import { backdropOf } from "@/lib/ratings";
 import {
   DEFAULT_EMBED_SOURCE,
@@ -33,13 +34,6 @@ const SUB_CODES: Record<string, string> = {
   Portuguese: "pt",
 };
 
-function qualityLabel(setting: string): string {
-  if (/1080/.test(setting)) return "1080p";
-  if (/720/.test(setting)) return "720p";
-  if (/480/.test(setting)) return "480p";
-  return "Auto";
-}
-
 export function parseTmdbSlug(slug: string): { kind: string; id: string } | null {
   const m = /^tmdb-(movie|series)-(\d+)$/.exec(slug);
   return m ? { kind: m[1], id: m[2] } : null;
@@ -57,6 +51,7 @@ export function VidriftFrame({
   source = DEFAULT_EMBED_SOURCE,
   onExit,
   onEpisode,
+  onFallback,
   updateUrl = false,
 }: {
   film: Film;
@@ -65,11 +60,14 @@ export function VidriftFrame({
   source?: EmbedSourceId;
   onExit?: () => void;
   onEpisode?: (season: number, episode: number) => void;
+  onFallback?: () => void;
   updateUrl?: boolean;
 }) {
   const router = useRouter();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   // Immersive by design (per vidrift.net/docs): the iframe mounts straight
   // away and fills its box edge-to-edge — no site chrome over it. The
   // player autoplays muted and unmutes on first interaction; its own
@@ -94,8 +92,15 @@ export function VidriftFrame({
       poster: film.backdrop,
     });
     setLoaded(false);
+    setLoadError(false);
     setEmbedUrl(url);
   }, [source, parsed, film, season, episode]);
+
+  useEffect(() => {
+    if (!embedUrl || loaded) return;
+    const timeout = window.setTimeout(() => setLoadError(true), 20_000);
+    return () => window.clearTimeout(timeout);
+  }, [embedUrl, loaded, retryCount]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -122,13 +127,26 @@ export function VidriftFrame({
       } else if (data.type === "vidrift:exit") {
         if (onExit) onExit();
         else router.push(`/film/${film.slug}`);
-      } else if (data.type === "vidrift:episode" && typeof data.season === "number" && typeof data.episode === "number") {
+      } else if (
+        data.type === "vidrift:episode" &&
+        typeof data.season === "number" &&
+        data.season > 0 &&
+        typeof data.episode === "number" &&
+        data.episode > 0
+      ) {
         // New episode = fresh position; drop the old episode's progress so
         // Continue Watching never resumes the wrong episode.
         const saved = getProgress(film.slug);
         if (saved && (saved.season !== data.season || saved.episode !== data.episode)) clearProgress(film.slug);
         onEpisode?.(data.season, data.episode);
-        if (updateUrl) window.history.replaceState(null, "", `?s=${data.season}&e=${data.episode}`);
+        if (updateUrl) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("s", String(data.season));
+          url.searchParams.set("e", String(data.episode));
+          if (source === DEFAULT_EMBED_SOURCE) url.searchParams.delete("src");
+          else url.searchParams.set("src", source);
+          window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+        }
       }
     };
     window.addEventListener("message", onMessage);
@@ -136,6 +154,7 @@ export function VidriftFrame({
   }, [film.slug, router, onExit, onEpisode, updateUrl, source]);
 
   const onFrameLoad = () => {
+    setLoadError(false);
     setLoaded(true);
     if (source !== DEFAULT_EMBED_SOURCE) return;
     const win = iframeRef.current?.contentWindow;
@@ -162,7 +181,7 @@ export function VidriftFrame({
       {embedUrl ? (
         <iframe
           ref={iframeRef}
-          key={embedUrl}
+          key={`${embedUrl}-${retryCount}`}
           src={embedUrl}
           title={`${film.title} player`}
           className={`absolute inset-0 h-full w-full border-0 transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
@@ -180,7 +199,48 @@ export function VidriftFrame({
           // only fire when the request carries an outside referrer.
           referrerPolicy="no-referrer"
           onLoad={onFrameLoad}
+          onError={() => setLoadError(true)}
         />
+      ) : null}
+      {loadError ? (
+        <div role="alert" className="absolute inset-0 z-10 grid place-items-center bg-black/90 px-6 text-center text-white">
+          <div className="max-w-sm">
+            <p className="text-lg font-semibold">This player did not respond</p>
+            <p className="mt-2 text-[13px] leading-relaxed text-white/65">
+              The source may be temporarily unavailable. Try reloading it or choose another source.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoaded(false);
+                  setLoadError(false);
+                  setRetryCount((count) => count + 1);
+                }}
+                className="h-10 rounded-full bg-white px-4 text-[13px] font-semibold text-black transition hover:bg-white/85"
+              >
+                Retry source
+              </button>
+              {onFallback ? (
+                <button
+                  type="button"
+                  onClick={onFallback}
+                  className="h-10 rounded-full border border-white/25 px-4 text-[13px] font-semibold text-white transition hover:bg-white/10"
+                >
+                  Choose another source
+                </button>
+              ) : onExit ? (
+                <button
+                  type="button"
+                  onClick={onExit}
+                  className="h-10 rounded-full border border-white/25 px-4 text-[13px] font-semibold text-white transition hover:bg-white/10"
+                >
+                  Close player
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );
@@ -213,6 +273,7 @@ export function VidriftPlayer({
   const [source, setSource] = useState<EmbedSourceId>(() =>
     isEmbedSourceId(initialSource) ? initialSource : DEFAULT_EMBED_SOURCE,
   );
+  const sourcePickerRef = useRef<HTMLDivElement>(null);
   const parsed = parseTmdbSlug(film.slug);
   if (!parsed) return null;
   const isSeries = parsed.kind === "series";
@@ -240,6 +301,7 @@ export function VidriftPlayer({
             source={source}
             updateUrl
             onEpisode={(s, e) => setEp({ season: s, episode: e })}
+            onFallback={() => sourcePickerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })}
           />
         </div>
       </div>
@@ -248,11 +310,14 @@ export function VidriftPlayer({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href={`/film/${film.slug}`}
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-neutral-400 transition hover:text-white"
+            aria-label={`Return to ${film.title} details`}
+            title="Return to details"
+            className="grid h-9 w-9 place-items-center rounded-full text-neutral-400 transition hover:bg-white/[0.06] hover:text-white"
           >
-            <ArrowLeft size={14} /> Back to details
+            <ArrowLeft size={14} />
           </Link>
           <div
+            ref={sourcePickerRef}
             className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-white/10 bg-white/[0.04] p-1"
             role="tablist"
             aria-label="Embed source"

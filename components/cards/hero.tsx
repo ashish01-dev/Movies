@@ -230,6 +230,7 @@ export function Hero({ films }: { films: Film[]; volume?: string }) {
                   alt=""
                   fill
                   quality={75}
+                  fetchPriority="low"
                   sizes="100vw"
                   aria-hidden
                   className="pointer-events-none absolute inset-0 object-cover object-[50%_22%] opacity-0!"

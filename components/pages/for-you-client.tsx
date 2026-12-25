@@ -158,8 +158,13 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
     if (!fetchStarted.current) {
       fetchStarted.current = true;
       const local = aiMatchFilms(films, composedQuery, 18);
-      fetch(`/api/search?type=ai&q=${encodeURIComponent(composedQuery || "popular movies")}`, {
-        headers: loadSettings().geminiKey ? { "x-gemini-key": loadSettings().geminiKey } : undefined,
+      fetch("/api/search", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(loadSettings().geminiKey ? { "x-gemini-key": loadSettings().geminiKey } : {}),
+        },
+        body: JSON.stringify({ query: composedQuery || "popular movies" }),
       })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error("failed"))))
         .then((data) => {
@@ -335,9 +340,11 @@ export function ForYouClient({ films, initialQuery }: { films: Film[]; initialQu
                 <button
                   type="button"
                   onClick={() => setStep(step - 1)}
-                  className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-white/15 px-5 text-[13.5px] font-medium text-neutral-300 transition hover:border-white/35 hover:text-white active:scale-[0.97]"
+                  aria-label="Previous step"
+                  title="Previous step"
+                  className="grid h-11 w-11 place-items-center rounded-full border border-white/15 text-neutral-300 transition hover:border-white/35 hover:text-white active:scale-[0.97]"
                 >
-                  <ArrowLeft size={15} /> Back
+                  <ArrowLeft size={15} />
                 </button>
               ) : (
                 <span />

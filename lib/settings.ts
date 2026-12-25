@@ -7,26 +7,24 @@ export interface HomeSectionSetting {
   hidden: boolean;
 }
 
+export type SeasonalTheme = "Auto" | "Off";
+
 export interface Settings {
   quality: string;
   seekTime: number;
   autoNext: boolean;
-  disableAds: boolean;
-  skipIntro: boolean;
   prioritizeServer: boolean;
   accent: string;
   hideWatched: boolean;
   spoilerMode: boolean;
   reduceMotion: boolean;
-  seasonalTheme: string;
+  seasonalTheme: SeasonalTheme;
   snowfall: boolean;
   episodeNotifications: boolean;
   liquidGlass: boolean;
   homeLayout: HomeSectionSetting[];
   subtitlesEnabled: boolean;
   subtitleLang: string;
-  serverUrl: string;
-  tmdbKey: string;
   geminiKey: string;
 }
 
@@ -48,8 +46,6 @@ export const DEFAULT_SETTINGS: Settings = {
   quality: "Auto",
   seekTime: 10,
   autoNext: true,
-  disableAds: false,
-  skipIntro: false,
   prioritizeServer: false,
   accent: "#a78bfa",
   hideWatched: false,
@@ -62,8 +58,6 @@ export const DEFAULT_SETTINGS: Settings = {
   homeLayout: HOME_SECTIONS.map((s) => ({ id: s.id, hidden: false })),
   subtitlesEnabled: true,
   subtitleLang: "English",
-  serverUrl: "",
-  tmdbKey: "",
   geminiKey: "",
 };
 
@@ -81,7 +75,15 @@ export function loadSettings(): Settings {
     const homeLayout = HOME_SECTIONS.map(
       (s) => parsed.homeLayout?.find((o) => o.id === s.id) ?? { id: s.id, hidden: false },
     );
-    return { ...DEFAULT_SETTINGS, ...parsed, homeLayout };
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      // Older versions stored named seasonal themes, but only seasonal
+      // effects are supported now. Normalize those values instead of
+      // leaving a select with no matching option.
+      seasonalTheme: parsed.seasonalTheme === "Off" ? "Off" : "Auto",
+      homeLayout,
+    };
   } catch {
     return DEFAULT_SETTINGS;
   }

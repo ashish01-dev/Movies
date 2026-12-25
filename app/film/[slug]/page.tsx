@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { Award, ChevronDown, ChevronRight, Quote } from "lucide-react";
 import { EpisodePicker } from "@/components/media/episode-picker";
 import { FilmDetailHero } from "@/components/media/film-detail-hero";
-import { YourRating } from "@/components/media/film-actions";
 import { FilmCard } from "@/components/cards/film-card";
 import { FilmRow } from "@/components/cards/film-row";
 import { Reveal } from "@/components/media/reveal";
@@ -18,11 +17,6 @@ import { getFilm, getFilms, getRelated } from "@/lib/server/catalog";
 import { backdropOf, getRatings, hasRatings } from "@/lib/ratings";
 import { formatRuntime, initials } from "@/lib/format";
 import type { CastMember, Film } from "@/lib/types";
-
-export async function generateStaticParams() {
-  const films = await getFilms();
-  return films.map((film) => ({ slug: film.slug }));
-}
 
 export async function generateMetadata({
   params,
@@ -112,10 +106,16 @@ function castOf(film: Film): CastMember[] {
 
 export default async function FilmPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [allFilms, film] = await Promise.all([getFilms(), getFilm(slug)]);
+  const isTmdbTitle = /^tmdb-(movie|series)-\d+$/.test(slug);
+  const [film, allFilms] = await Promise.all([
+    getFilm(slug),
+    isTmdbTitle ? Promise.resolve([] as Film[]) : getFilms(),
+  ]);
   if (!film) notFound();
 
-  const related = getRelated(allFilms, film);
+  const related = isTmdbTitle
+    ? (film.recommendations ?? []).filter((item) => item.poster && item.slug !== film.slug).slice(0, 6)
+    : getRelated(allFilms, film);
   const ratings = getRatings(film);
   const isSeries = film.contentKind === "series";
   const cast = castOf(film);
@@ -196,7 +196,7 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
         </section>
 
         {/* Storyline + actions area */}
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="mt-8">
           <div className="min-w-0">
             {film.tagline ? (
               <p className="text-[15px] font-medium italic text-white/65">“{film.tagline}”</p>
@@ -244,9 +244,6 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
             ) : null}
           </div>
 
-          <aside className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-5 lg:self-start">
-            <YourRating slug={film.slug} title={film.title} />
-          </aside>
         </div>
       </div>
 

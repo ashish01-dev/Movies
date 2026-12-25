@@ -10,8 +10,6 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ScrollBlur } from "@/components/layout/scroll-blur";
 import { Snowfall } from "@/components/ui/snowfall";
-import { getFilms } from "@/lib/server/catalog";
-import type { SearchItem } from "@/lib/types";
 
 const satoshi = localFont({
   src: "./fonts/satoshi-medium.woff2",
@@ -71,37 +69,16 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-function toSearchIndex(catalog: Awaited<ReturnType<typeof getFilms>>): SearchItem[] {
-  return catalog.map((film) => ({
-    slug: film.slug,
-    title: film.title,
-    year: film.year,
-    rating: film.rating,
-    runtime: film.runtime,
-    genres: film.genres,
-    poster: film.poster,
-    director: film.director,
-    cast: film.cast,
-  }));
-}
-
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   preconnect("https://image.tmdb.org");
-  preconnect("https://embed.vidrift.net");
-  preconnect("https://cinesrc.st");
-  preconnect("https://player.anthra.to");
-  preconnect("https://www.vidy.st");
   // The nonce-based CSP in proxy.ts needs request-time rendering so Next.js
   // can stamp the fresh nonce on its inline scripts (see Next CSP guide).
   await connection();
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  // One catalog read for both the client search index and the modal store.
-  const catalog = await getFilms();
-  const searchIndex = toSearchIndex(catalog);
   return (
     <html
       lang="en"
@@ -120,7 +97,7 @@ export default async function RootLayout({
               '(function(){try{var r=localStorage.getItem("nocturne:settings:v1");var s=r?JSON.parse(r):null;if(!s||s.liquidGlass!==true)document.documentElement.classList.add("no-glass")}catch(e){document.documentElement.classList.add("no-glass")}})()',
           }}
         />
-        <Providers films={searchIndex} catalog={catalog}>
+        <Providers>
           <SiteHeader />
           <div id="app-shell">
             <main>{children}</main>

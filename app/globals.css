@@ -167,6 +167,7 @@
     color-scheme: dark;
     scroll-behavior: smooth;
     scroll-padding-top: 92px;
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
     scrollbar-gutter: stable;
     background: var(--color-void);
   }
@@ -468,6 +469,7 @@
   z-index: 40;
   pointer-events: none;
   opacity: 1;
+  transition: opacity 0.3s ease;
 }
 
 .scroll-blur-layer,
@@ -524,7 +526,7 @@
 
 html.has-modal .scroll-blur,
 html.player-open .scroll-blur {
-  opacity: 0 !important;
+  opacity: 0;
 }
 
 html.has-modal .snow-canvas,
@@ -543,6 +545,11 @@ html.player-open .snow-canvas {
 html.has-modal #app-shell {
   transform: scale(0.94);
   opacity: 0.5;
+}
+
+html.has-modal-closing #app-shell {
+  transform: scale(1);
+  opacity: 1;
 }
 
 .modal-backdrop-in {

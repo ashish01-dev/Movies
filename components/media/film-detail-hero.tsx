@@ -51,17 +51,18 @@ function loadYouTubeApi(): Promise<any> {
   return ytPromise;
 }
 
-/** Best background trailer: official YouTube Trailer first, then any Trailer/Teaser. */
+/** Prefer an official trailer before any other YouTube video for the hero. */
 function pickBackgroundVideo(videos: FilmVideo[] | undefined): FilmVideo | undefined {
   if (!videos?.length) return undefined;
-  const rank = (v: FilmVideo) => {
-    let score = 0;
-    if (v.type === "Trailer") score += 4;
-    else if (v.type === "Teaser") score += 2;
-    if (v.official) score += 2;
-    return score;
-  };
-  return [...videos].sort((a, b) => rank(b) - rank(a))[0];
+  const usable = videos.filter((video) => Boolean(video.key));
+  const typeIs = (video: FilmVideo, type: string) => video.type.trim().toLowerCase() === type;
+  return (
+    usable.find((video) => video.official && typeIs(video, "trailer")) ??
+    usable.find((video) => video.official && typeIs(video, "teaser")) ??
+    usable.find((video) => typeIs(video, "trailer")) ??
+    usable.find((video) => typeIs(video, "teaser")) ??
+    usable[0]
+  );
 }
 
 /**
@@ -108,6 +109,7 @@ export function FilmDetailHero({ film }: { film: Film }) {
           playerVars: {
             autoplay: 1,
             mute: 1,
+            vq: "hd1080",
             controls: 0,
             modestbranding: 1,
             rel: 0,
@@ -123,8 +125,11 @@ export function FilmDetailHero({ film }: { film: Film }) {
             onReady: () => {
               if (cancelled) return;
               try {
-                player.playVideo();
                 player.mute();
+                player.playVideo();
+                // Ask YouTube for a crisp desktop hero stream. The player may
+                // still adapt down when the connection cannot sustain 1080p.
+                player.setPlaybackQuality?.("hd1080");
               } catch {
                 // autoplay blocked — the backdrop still shows
               }
@@ -152,16 +157,19 @@ export function FilmDetailHero({ film }: { film: Film }) {
                 observer?.disconnect();
                 document.removeEventListener("visibilitychange", sync);
               };
-              // Fade the trailer in once it is actually painting frames.
-              window.setTimeout(() => {
-                if (!cancelled) setTrailerReady(true);
-              }, 3200);
             },
             onError: () => {
               if (!cancelled) setTrailerReady(false);
             },
             onStateChange: (event: { data?: number }) => {
               if (cancelled) return;
+              // Fade in only after YouTube confirms that the preferred trailer
+              // has started playing, rather than after an optimistic timer.
+              if (event.data === 1) {
+                window.setTimeout(() => {
+                  if (!cancelled) setTrailerReady(true);
+                }, 250);
+              }
               // Loop the trailer instead of showing YouTube end cards.
               if (event.data === 0) {
                 try {
@@ -280,7 +288,6 @@ export function FilmDetailHero({ film }: { film: Film }) {
           className="absolute left-4 top-[72px] z-20 inline-flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-3.5 text-[13px] font-semibold text-white backdrop-blur-md transition hover:border-white/50 hover:bg-black/70 active:scale-95 sm:left-8 sm:top-[88px]"
         >
           <ArrowLeft size={16} />
-          Back
         </button>
 
         {video?.key ? (

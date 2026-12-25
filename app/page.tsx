@@ -10,6 +10,7 @@ import { MyListRow } from "@/components/cards/my-list-row";
 import { OrderedSections } from "@/components/media/ordered-sections";
 import { RankedRow } from "@/components/cards/ranked-row";
 import { ScrollRow } from "@/components/cards/scroll-row";
+import { withoutDetailPayload, withoutDetailPayloads } from "@/lib/film-projection";
 import { getFilms, getHeroFilms, getNewReleases, getTopRated } from "@/lib/server/catalog";
 import { getNewEpisodes, getPlatformRows, getTrendingSets } from "@/lib/server/tmdb";
 
@@ -17,13 +18,13 @@ const UPCOMING_PILLS = ["In 2 days", "In 3 days", "Next week", "In 5 days", "Com
 
 export default async function HomePage() {
   const [
-    films,
-    heroFilms,
-    newlyReleased,
-    newEpisodes,
-    trendingMovies,
-    trendingSeries,
-    providers,
+    rawFilms,
+    rawHeroFilms,
+    rawNewlyReleased,
+    rawNewEpisodes,
+    rawTrendingMovies,
+    rawTrendingSeries,
+    rawProviders,
   ] = await Promise.all([
     getFilms(),
     getHeroFilms(),
@@ -33,6 +34,28 @@ export default async function HomePage() {
     getTrendingSets("series", 12),
     getPlatformRows(10),
   ]);
+  // Home rows are interactive cards, not detail views. Keep their browser
+  // payload focused on card/filter fields instead of full cast/provider/
+  // review/video records repeated across several overlapping rows.
+  const films = withoutDetailPayloads(rawFilms);
+  const heroFilms = withoutDetailPayloads(rawHeroFilms);
+  const newlyReleased = withoutDetailPayloads(rawNewlyReleased);
+  const newEpisodes = rawNewEpisodes.map((episode) => ({
+    ...episode,
+    film: withoutDetailPayload(episode.film),
+  }));
+  const trendingMovies = {
+    today: withoutDetailPayloads(rawTrendingMovies.today),
+    week: withoutDetailPayloads(rawTrendingMovies.week),
+  };
+  const trendingSeries = {
+    today: withoutDetailPayloads(rawTrendingSeries.today),
+    week: withoutDetailPayloads(rawTrendingSeries.week),
+  };
+  const providers = rawProviders.map((row) => ({
+    ...row,
+    films: withoutDetailPayloads(row.films),
+  }));
   const featured = heroFilms.length > 0 ? heroFilms : films.filter((f) => f.featured).slice(0, 6);
   const trending =
     films.filter((f) => f.collection === "Trending" && f.contentKind !== "series").slice(0, 12).length >= 4
@@ -85,7 +108,6 @@ export default async function HomePage() {
           initialToday={movieToday}
           initialWeek={movieWeek}
           href="/movies"
-          priorityCount={5}
         />
       ),
     },
