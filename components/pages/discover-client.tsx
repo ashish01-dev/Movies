@@ -180,7 +180,11 @@ export function DiscoverClient({
   const spotlightRatings = spotlight ? getRatings(spotlight) : undefined;
 
   return (
-    <div className="shell">
+    <div className="shell relative isolate">
+      <div aria-hidden className="pointer-events-none absolute -inset-x-10 -top-16 -z-10 h-[620px] overflow-hidden">
+        <div className="absolute left-[12%] top-0 h-[360px] w-[60%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(245,197,24,0.12),transparent_68%)] blur-3xl" />
+        <div className="absolute right-[-8%] top-[120px] h-[320px] w-[45%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(94,103,184,0.12),transparent_70%)] blur-3xl" />
+      </div>
       <header className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brass/75">The Amovies collection</p>
@@ -188,11 +192,11 @@ export function DiscoverClient({
             Discover movies and TV shows
           </h1>
         </div>
-        <p className="text-[12px] text-white/40">Trending, refreshed from TMDB</p>
+        <p className="text-[12px] text-white/40">Trending picks, updated regularly</p>
       </header>
 
       <div className="flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-[20px] border border-white/[0.07] bg-black/20 p-2 backdrop-blur-xl sm:p-2.5">
           <div role="tablist" aria-label="Movies or TV shows" className="inline-flex rounded-full bg-white/[0.055] p-1">
             {(["movie", "series"] as const).map((value) => (
               <button
@@ -231,9 +235,8 @@ export function DiscoverClient({
           </button>
           {select("Sort", filters.sort, (value) => setFilter("sort", value as SortKey), SORTS)}
         </div>
-        <div className="flex items-center justify-between border-b border-white/[0.07] pb-3 text-[11.5px] text-white/40">
-          <span>{data.totalResults.toLocaleString()} titles</span>
-          <span>{loading ? "Updating results…" : "Sorted by " + (SORTS.find(([value]) => value === filters.sort)?.[1] ?? "Most popular")}</span>
+        <div aria-live="polite" className="flex min-h-5 items-center justify-end text-[11.5px] text-white/40">
+          {loading ? "Updating results…" : null}
         </div>
       </div>
 
@@ -302,7 +305,7 @@ export function DiscoverClient({
         {data.films.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/10 px-6 py-16 text-center">
             <p className="text-[14px] font-medium text-white/70">No titles match these filters.</p>
-            <p className="mt-1 text-[12px] text-white/40">Try changing a filter to see more from TMDB.</p>
+            <p className="mt-1 text-[12px] text-white/40">Try changing one or more filters.</p>
           </div>
         ) : (
           <>

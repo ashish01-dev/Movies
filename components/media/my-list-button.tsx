@@ -37,10 +37,10 @@ export function MyListButton({
         aria-label={active ? `Remove ${title} from your list` : `Add ${title} to your list`}
         title={active ? "In My List" : "Add to My List"}
         className={cn(
-          "group grid h-11 w-11 place-items-center rounded-full border backdrop-blur-md transition duration-200 active:scale-95 sm:h-12 sm:w-12",
+          "group grid h-11 w-11 place-items-center rounded-full border backdrop-blur-xl backdrop-saturate-150 transition duration-200 active:scale-95 sm:h-12 sm:w-12",
           active
             ? "border-white bg-white text-black"
-            : "border-white/30 bg-black/35 text-white hover:border-white/60 hover:bg-black/55",
+            : "border-white/20 bg-black/25 text-white hover:border-white/45 hover:bg-black/40",
         )}
       >
         {active ? (
@@ -59,10 +59,10 @@ export function MyListButton({
       aria-pressed={active}
       aria-label={active ? `Remove ${title} from your list` : `Add ${title} to your list`}
       className={cn(
-        "inline-flex h-11 items-center gap-2 rounded-[10px] border px-4 text-[14px] font-semibold backdrop-blur-md transition duration-200 active:scale-[0.98] sm:h-12 sm:px-6 sm:text-[15px]",
+        "inline-flex h-11 items-center gap-2 rounded-[10px] border px-4 text-[14px] font-semibold backdrop-blur-xl backdrop-saturate-150 transition duration-200 active:scale-[0.98] sm:h-12 sm:px-6 sm:text-[15px]",
         active
           ? "border-white bg-white text-black"
-          : "border-white/30 bg-black/35 text-white hover:border-white/60 hover:bg-black/55",
+          : "border-white/20 bg-black/25 text-white hover:border-white/45 hover:bg-black/40",
       )}
     >
       {active ? <Check size={17} strokeWidth={2.5} /> : <Plus size={17} strokeWidth={2.5} />}

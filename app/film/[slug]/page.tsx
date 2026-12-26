@@ -28,7 +28,7 @@ export async function generateMetadata({
   if (!film) return { title: "Not found" };
   const r = getRatings(film);
   const ratingLabel =
-    r.imdb !== undefined ? ` — IMDb ${r.imdb.toFixed(1)}` : r.tmdb !== undefined ? ` — TMDB ${r.tmdb.toFixed(1)}` : "";
+    r.imdb !== undefined ? ` — IMDb ${r.imdb.toFixed(1)}` : r.tmdb !== undefined ? ` — ${r.tmdb.toFixed(1)} audience score` : "";
 
   return {
     title: `${film.title} (${film.year})`,
@@ -156,11 +156,19 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
         : "Press Play above to open the player and pick a streaming source. Availability also shows in the Where to watch section below.",
     },
     {
-      q: "Which quality and formats?",
-      a: `${film.quality ?? "HD"} streaming quality where the source allows. Subtitle language and preferred quality follow your choices in Settings and inside the player.`,
+      q: isSeries ? "How do I start watching the series?" : `How long is ${film.title}?`,
+      a: isSeries
+        ? `${film.seasons ? `${film.seasons} season${film.seasons === 1 ? "" : "s"}` : "The available episodes"} are listed in the season selector. Choose an episode and press Play to start.`
+        : film.runtime > 0
+          ? `The listed runtime is ${formatRuntime(film.runtime)}. Playback length may vary slightly by source.`
+          : "Runtime information is not currently available for this title.",
     },
     {
-      q: "Can I download or take it offline?",
+      q: "Are subtitles available?",
+      a: "Subtitle availability depends on the selected streaming source. Choose a subtitle track in the player when one is provided, or adjust your preferred subtitle language in Settings.",
+    },
+    {
+      q: "Can I download or watch offline?",
       a: isOpenShort
         ? `Yes — as a Creative Commons release (${film.license}) you can download, share and remix ${film.title} with attribution.`
         : "Downloads are not available for this title yet. Press Play to stream it now, and save it to My List to find it again on this device.",
@@ -219,7 +227,7 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
                   Ratings
                 </h2>
                 <div className="mt-4">
-                  <RatingsPanel film={film} />
+                  <RatingsPanel film={film} hideTmdbLabel />
                 </div>
               </section>
             ) : null}
@@ -430,7 +438,7 @@ export default async function FilmPage({ params }: { params: Promise<{ slug: str
           <p className="mt-6 text-[11.5px] leading-relaxed text-neutral-500">
             {isOpenShort
               ? `${film.title} is released by ${film.studio} under ${film.license}. Poster art © ${film.studio}.`
-              : "Titles, scores, trailers and cast refresh from TMDB automatically. Poster art © the respective productions."}
+              : "Scores, trailers and cast details may change as new information becomes available. Poster art © the respective productions."}
           </p>
         </section>
       </Reveal>

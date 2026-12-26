@@ -345,7 +345,7 @@ export function FilmDetailHero({ film }: { film: Film }) {
                         {film.certification}
                       </span>
                     ) : null}
-                    {hasRatings(ratings) ? <RatingChips film={film} /> : null}
+                    {hasRatings(ratings) ? <RatingChips film={film} hideTmdbLabel /> : null}
                   </div>
 
                   <p className="mt-2.5 flex flex-wrap items-center gap-x-2.5 text-[15px] font-semibold text-white">

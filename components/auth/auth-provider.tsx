@@ -6,7 +6,7 @@ import { getSupabase, isSupabaseConfigured, supabaseDisplayName } from "@/lib/su
 export interface AuthUser {
   name: string;
   email: string;
-  /** Which system signed this user in ("local" demo auth or "supabase"). */
+    /** Which system signed this user in ("local" or "supabase"). */
   provider?: "local" | "supabase";
 }
 

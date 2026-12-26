@@ -217,7 +217,7 @@ export function ProfileMenu() {
     setBusy(false);
     setDialogOpen(false);
     toast.success(welcome, {
-      description: "Demo account — your list and progress stay in this browser only.",
+      description: "Your list and progress stay in this browser.",
     });
   };
 
@@ -322,10 +322,10 @@ export function ProfileMenu() {
     const name = prettyName(username.trim());
     signIn({ name, email: `${username.trim().toLowerCase()}@amovies.app`, provider: "local" });
     setDialogOpen(false);
-    toast.success("Demo account created", {
+    toast.success("Account created", {
       description: supabaseReady
         ? `Welcome, ${name} — keep your recovery key somewhere safe.`
-        : `Welcome, ${name} — this demo account is saved on this device only.`,
+        : `Welcome, ${name} — your profile is saved on this device only.`,
     });
   };
 
@@ -399,13 +399,13 @@ export function ProfileMenu() {
       <GlassMenu key={`menu-${glassKey}`}>
         <GlassMenuTrigger
           aria-label={user ? `Account menu for ${user.name}` : "Account menu — sign in"}
-          className="h-[46px]! w-[46px]! min-w-[46px]! rounded-full! border-white/25! bg-black/40! px-0! text-white shadow-[0_8px_32px_rgba(0,0,0,0.35)]! backdrop-blur-2xl! backdrop-saturate-150!"
+          className="group h-[46px]! w-[46px]! min-w-[46px]! rounded-full! border-white/20! bg-gradient-to-br! from-white/[0.14]! to-black/60! px-0! text-white shadow-[0_8px_32px_rgba(0,0,0,0.35)]! backdrop-blur-2xl! backdrop-saturate-150! transition duration-200 hover:border-brass/50! hover:shadow-[0_0_0_3px_rgba(245,197,24,0.08),0_12px_36px_rgba(0,0,0,0.4)]! active:scale-95"
         >
           <span className="relative grid place-items-center">
             {user ? (
-              <PersonAvatar name={user.name} className="h-8 w-8 text-[11px]" />
+              <PersonAvatar name={user.name} className="h-[33px] w-[33px] text-[11px] ring-1 ring-white/25" />
             ) : (
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-brass to-brass-dim text-void">
+              <span className="grid h-[33px] w-[33px] place-items-center rounded-full bg-gradient-to-br from-brass via-[#d6a915] to-[#8d6b12] text-void shadow-[inset_0_1px_2px_rgba(255,255,255,0.45)]">
                 <UserRound size={15} strokeWidth={2.2} />
               </span>
             )}
@@ -532,8 +532,8 @@ export function ProfileMenu() {
                     </h2>
                     <p className="mt-1 text-[13.5px] leading-snug text-white/70">
                       {supabaseReady
-                        ? "Account sign-in is available. Your list and progress remain in this browser for now."
-                        : "Demo account only — your list and progress stay in this browser."}
+                        ? "Your list and progress remain in this browser for now."
+                        : "Your profile, list, and progress stay in this browser."}
                     </p>
                   </div>
                   {tabs}
@@ -569,11 +569,7 @@ export function ProfileMenu() {
                       }
                     />
                     {error ? <p role="alert" className={errorCls}>{error}</p> : null}
-                    {!supabaseReady ? (
-                      <p className={helperCls}>
-                        Demo sign-in: no password is checked and nothing leaves this device.
-                      </p>
-                    ) : null}
+                    {!supabaseReady ? <p className={helperCls}>This profile is only available in this browser.</p> : null}
                     <button type="submit" disabled={busy} className={submitBtnCls}>
                       {busy ? "Signing in…" : "Sign in"}
                     </button>
@@ -651,7 +647,7 @@ export function ProfileMenu() {
                 <div className="flex flex-col gap-4">
                   <div>
                     <h2 className="text-[18px] font-semibold leading-snug text-white">
-                      {supabaseReady ? "Create your account" : "Create a demo account"}
+                      Create your account
                     </h2>
                     {supabaseReady ? (
                       <ul className="mt-2 hidden flex-col gap-1.5 text-[12.5px] text-white/80 sm:flex sm:text-[13px]">
@@ -667,11 +663,11 @@ export function ProfileMenu() {
                       </ul>
                     ) : null}
                     <p className="mt-1.5 text-[12.5px] text-white/70 sm:hidden">
-                      {supabaseReady ? "Account sign-in is available; list and progress stay on this device for now." : "Demo account — saved on this device only."}
+                      {supabaseReady ? "Account sign-in is available; list and progress stay on this device for now." : "Your profile is saved on this device only."}
                     </p>
                     {!supabaseReady ? (
                       <p className="mt-2 text-[12.5px] leading-snug text-white/65">
-                        Demo sign-up: your list and progress stay in this browser. No password is checked.
+                        Your profile, list, and progress stay in this browser.
                       </p>
                     ) : null}
                   </div>

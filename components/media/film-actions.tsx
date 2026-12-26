@@ -1,11 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Clapperboard, Download, Play, Star, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Clapperboard, Download, ExternalLink, Play, Star, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MyListButton } from "@/components/media/my-list-button";
 import { usePlayer } from "@/components/player/player-overlay";
 import { ShareButton } from "@/components/media/share-button";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
+import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/format";
 import { recordClick } from "@/lib/clicks";
@@ -22,9 +25,25 @@ export function FilmActions({ film }: { film: Film }) {
     recordClick(film.slug);
   }, [film.slug]);
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const downloadDialogRef = useRef<HTMLDivElement>(null);
   const { openPlayer } = usePlayer();
   const isSeries = film.contentKind === "series";
   const tmdbMovieId = /^tmdb-movie-(\d+)$/.exec(film.slug)?.[1];
+  useDialogFocus(downloadDialogRef);
+
+  useEffect(() => {
+    if (!downloadOpen) return;
+    lockScroll();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDownloadOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      unlockScroll();
+    };
+  }, [downloadOpen]);
 
   return (
     <>
@@ -44,22 +63,21 @@ export function FilmActions({ film }: { film: Film }) {
           onClick={() => setTrailerOpen(true)}
           aria-label={`Play trailer for ${film.title}`}
           title="Trailer"
-          className="group grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-95 sm:h-12 sm:w-12"
+          className="group grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/25 text-white backdrop-blur-xl backdrop-saturate-150 transition duration-200 hover:border-white/45 hover:bg-black/40 active:scale-95 sm:h-12 sm:w-12"
         >
           <Clapperboard size={17} className="transition-transform duration-200 group-active:scale-75" />
         </button>
 
         {tmdbMovieId ? (
-          <a
-            href={`https://streamrip.fun/movie/${tmdbMovieId}`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => setDownloadOpen(true)}
             aria-label={`Open download options for ${film.title} on Streamrip`}
             title="Download"
-            className="group grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-95 sm:h-12 sm:w-12"
+            className="group grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/25 text-white backdrop-blur-xl backdrop-saturate-150 transition duration-200 hover:border-white/45 hover:bg-black/40 active:scale-95 sm:h-12 sm:w-12"
           >
             <Download size={17} className="transition-transform duration-200 group-active:scale-75" />
-          </a>
+          </button>
         ) : null}
 
         <MyListButton slug={film.slug} title={film.title} iconOnly />
@@ -67,6 +85,67 @@ export function FilmActions({ film }: { film: Film }) {
       </div>
 
       {trailerOpen ? <TrailerDialog film={film} onClose={() => setTrailerOpen(false)} /> : null}
+      {downloadOpen && tmdbMovieId && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="modal-backdrop-in fixed inset-0 z-[10000] grid place-items-center bg-black/80 p-3 backdrop-blur-md sm:p-6"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setDownloadOpen(false);
+              }}
+            >
+              <div
+                ref={downloadDialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Download options for ${film.title}`}
+                tabIndex={-1}
+                className="fade-up relative flex max-h-[min(92dvh,980px)] w-full max-w-[1080px] flex-col overflow-hidden rounded-[20px] border border-white/15 bg-[#101113] shadow-[0_40px_120px_rgba(0,0,0,0.75)] outline-none"
+              >
+                <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/[0.08] px-4 py-3.5 sm:px-5">
+                  <div className="min-w-0">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-brass/75">Download options</p>
+                    <h2 className="mt-0.5 truncate text-[14px] font-semibold text-white sm:text-[15px]">{film.title}</h2>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <a
+                      href={`https://streamrip.fun/movie/${tmdbMovieId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Open Streamrip in a new tab"
+                      title="Open separately"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 text-[11.5px] font-medium text-white/65 transition hover:bg-white/[0.08] hover:text-white sm:px-3"
+                    >
+                      <span className="hidden sm:inline">Open separately</span><ExternalLink size={13} />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setDownloadOpen(false)}
+                      aria-label="Close download options"
+                      title="Close"
+                      className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 transition hover:bg-white/[0.1] hover:text-white"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </header>
+                <div className="min-h-0 flex-1 bg-[#0b0c0d]">
+                  <iframe
+                    src={`https://streamrip.fun/movie/${tmdbMovieId}`}
+                    title={`Streamrip download options for ${film.title}`}
+                    loading="lazy"
+                    allow="fullscreen"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    className="h-[min(72dvh,760px)] min-h-[min(55dvh,420px)] w-full border-0 bg-[#0b0c0d]"
+                  />
+                </div>
+                <p className="shrink-0 border-t border-white/[0.07] px-4 py-2 text-[10px] leading-relaxed text-white/35 sm:px-5">
+                  Download links are indexed by Streamrip; files are hosted by third parties. Check the source and local rights before downloading.
+                </p>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

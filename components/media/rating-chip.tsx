@@ -10,17 +10,19 @@ import type { Film } from "@/lib/types";
 export function RatingChips({
   film,
   className,
+  hideTmdbLabel = false,
 }: {
   film: Film;
   className?: string;
+  hideTmdbLabel?: boolean;
 }) {
   const r = getRatings(film);
   const chips: React.ReactNode[] = [];
 
   if (r.tmdb !== undefined) {
     chips.push(
-      <span key="tmdb" className="inline-flex items-center gap-1.5" title="TMDB user score">
-        <span className="rounded-[4px] bg-[#01b4e4] px-1 py-px text-[8px] font-black tracking-wide text-white">TMDB</span>
+      <span key="tmdb" className="inline-flex items-center gap-1.5" title="Audience score">
+        {!hideTmdbLabel ? <span className="rounded-[4px] bg-[#01b4e4] px-1 py-px text-[8px] font-black tracking-wide text-white">TMDB</span> : null}
         {r.tmdb.toFixed(1)}
         <span className="font-medium text-white/65">/10</span>
       </span>,
@@ -67,7 +69,7 @@ export function RatingChips({
 }
 
 /** The full score panel used on the movie page — only rows with a real score. */
-export function RatingsPanel({ film }: { film: Film }) {
+export function RatingsPanel({ film, hideTmdbLabel = false }: { film: Film; hideTmdbLabel?: boolean }) {
   const r = getRatings(film);
   const rows: Array<{ label: string; detail: string; value: string; suffix: string; dot: string }> = [];
 
@@ -100,7 +102,7 @@ export function RatingsPanel({ film }: { film: Film }) {
   }
   if (r.tmdb !== undefined) {
     rows.push({
-      label: "TMDB",
+      label: hideTmdbLabel ? "Audience" : "TMDB",
       detail: "User score",
       value: r.tmdb.toFixed(1),
       suffix: "/10",

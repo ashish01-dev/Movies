@@ -29,7 +29,7 @@ export function ShareButton({ title }: { title: string; size?: "md" | "lg" | "xl
       onClick={() => void share()}
       aria-label={`Share ${title}`}
       title={copied ? "Link copied" : "Share"}
-      className="group grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition duration-200 hover:border-white/60 hover:bg-black/55 active:scale-95 sm:h-12 sm:w-12"
+      className="group grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/25 text-white backdrop-blur-xl backdrop-saturate-150 transition duration-200 hover:border-white/45 hover:bg-black/40 active:scale-95 sm:h-12 sm:w-12"
     >
       {copied
         ? <Check size={18} className="transition-transform duration-200 group-active:scale-75" />

@@ -90,10 +90,20 @@ export function ListClient({ films }: { films: Film[] }) {
   ];
 
   return (
-    <div className="shell">
-      <h1 className="text-[34px] font-extrabold tracking-tight text-white sm:text-[44px]">My Lists</h1>
+    <div className="shell relative isolate">
+      <div aria-hidden className="pointer-events-none absolute -inset-x-10 -top-20 -z-10 h-[540px] overflow-hidden">
+        <div className="absolute left-[-12%] top-0 h-[360px] w-[62%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(245,197,24,0.12),transparent_68%)] blur-3xl" />
+        <div className="absolute right-[-12%] top-[100px] h-[330px] w-[50%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(97,107,180,0.12),transparent_70%)] blur-3xl" />
+      </div>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brass/75">Your collection</p>
+          <h1 className="mt-1.5 text-[34px] font-extrabold tracking-tight text-white sm:text-[44px]">My Lists</h1>
+        </div>
+        <p className="max-w-xs text-[12px] leading-relaxed text-white/40">Your saved titles and recent viewing, all in one place.</p>
+      </header>
 
-      <div className="no-scrollbar mt-7 flex gap-7 overflow-x-auto border-b border-white/[0.08]" role="tablist" aria-label="My lists">
+      <div className="no-scrollbar mt-7 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/[0.08] bg-black/25 p-1.5 backdrop-blur-xl" role="tablist" aria-label="My lists">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = tab === t.value;
@@ -105,8 +115,8 @@ export function ListClient({ films }: { films: Film[] }) {
               aria-selected={active}
               onClick={() => (t.value === "discover" ? router.push("/discover") : setTab(t.value))}
               className={cn(
-                "-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 pb-3 text-[15px] font-medium transition duration-200",
-                active ? "border-white text-white" : "border-transparent text-neutral-400 hover:text-white",
+                "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-medium transition duration-200",
+                active ? "bg-white text-[#101113] shadow-sm" : "text-neutral-400 hover:bg-white/[0.06] hover:text-white",
               )}
             >
               <Icon size={17} />
