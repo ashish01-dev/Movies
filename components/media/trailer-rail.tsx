@@ -1,13 +1,17 @@
 "use client";
 
 import { Play, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
 import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 import type { FilmVideo } from "@/lib/types";
 
 /** 7movies-style trailer rail: thumbnail cards that open a YouTube modal. */
 export function TrailerRail({ videos, title }: { videos: FilmVideo[]; title: string }) {
   const [active, setActive] = useState<FilmVideo | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef);
 
   useEffect(() => {
     if (!active) return;
@@ -60,37 +64,42 @@ export function TrailerRail({ videos, title }: { videos: FilmVideo[]; title: str
         ))}
       </div>
 
-      {active ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${title}: ${active.name}`}
-          className="fixed inset-0 z-[95] grid place-items-center bg-black/80 p-4 backdrop-blur-sm modal-backdrop-in"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setActive(null);
-          }}
-        >
-          <div className="relative w-full max-w-[980px]">
-            <button
-              type="button"
-              onClick={() => setActive(null)}
-              aria-label="Close trailer"
-              className="absolute -top-12 right-0 grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur transition hover:bg-black/85"
+      {active && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${title}: ${active.name}`}
+              tabIndex={-1}
+              className="fixed inset-0 z-[10000] grid place-items-center bg-black/70 p-4 backdrop-blur-xl modal-backdrop-in outline-none"
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) setActive(null);
+              }}
             >
-              <X size={18} />
-            </button>
-            <div className="aspect-video w-full overflow-hidden rounded-2xl bg-black ring-1 ring-white/15 shadow-[0_40px_120px_rgba(0,0,0,0.8)]">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${active.key}?autoplay=1&rel=0&playsinline=1`}
-                title={active.name}
-                allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-                allowFullScreen
-                className="h-full w-full border-0"
-              />
-            </div>
-          </div>
-        </div>
-      ) : null}
+              <div className="relative w-full max-w-[980px]">
+                <button
+                  type="button"
+                  onClick={() => setActive(null)}
+                  aria-label="Close trailer"
+                  className="absolute -top-12 right-0 grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/70 text-white backdrop-blur transition hover:bg-black/90"
+                >
+                  <X size={18} />
+                </button>
+                <div className="aspect-video w-full overflow-hidden rounded-2xl bg-black ring-1 ring-white/15 shadow-[0_40px_120px_rgba(0,0,0,0.8)]">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${active.key}?autoplay=1&rel=0&playsinline=1`}
+                    title={active.name}
+                    allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                    allowFullScreen
+                    className="h-full w-full border-0"
+                  />
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

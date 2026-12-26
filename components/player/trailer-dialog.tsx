@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { Play } from "lucide-react";
+import { createPortal } from "react-dom";
+import { useEffect, useRef } from "react";
 import {
   GlassDialog,
   GlassDialogClose,
@@ -12,19 +14,40 @@ import {
 } from "@/components/liquid-glass/glass-dialog";
 import { toast } from "@/lib/toast";
 import { backdropOf } from "@/lib/ratings";
+import { lockScroll, unlockScroll } from "@/lib/scroll-lock";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 import type { Film } from "@/lib/types";
 
 /** Trailer dialog — plays the title's YouTube trailer when TMDB has one
  *  (dynamically imported so the glass engine only loads on demand). */
 export function TrailerDialog({ film, onClose }: { film: Film; onClose: () => void }) {
   const video = film.videos?.find((v) => v.type === "Trailer") ?? film.videos?.[0];
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef);
+
+  useEffect(() => {
+    if (!video) return;
+    lockScroll();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      unlockScroll();
+    };
+  }, [onClose, video]);
+
   if (video) {
-    return (
+    if (typeof document === "undefined") return null;
+    return createPortal(
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={`${film.title} trailer`}
-        className="fixed inset-0 z-[95] grid place-items-center bg-black/80 p-4 backdrop-blur-sm modal-backdrop-in"
+        tabIndex={-1}
+        className="fixed inset-0 z-[10000] grid place-items-center bg-black/70 p-4 backdrop-blur-xl modal-backdrop-in outline-none"
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -34,7 +57,7 @@ export function TrailerDialog({ film, onClose }: { film: Film; onClose: () => vo
             type="button"
             onClick={onClose}
             aria-label="Close trailer"
-            className="absolute -top-12 right-0 grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur transition hover:bg-black/85"
+            className="absolute -top-12 right-0 grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/70 text-white backdrop-blur transition hover:bg-black/90"
           >
             <span aria-hidden>×</span>
           </button>
@@ -48,7 +71,8 @@ export function TrailerDialog({ film, onClose }: { film: Film; onClose: () => vo
             />
           </div>
         </div>
-      </div>
+      </div>,
+      document.body,
     );
   }
   return (
