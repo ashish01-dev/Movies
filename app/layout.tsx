@@ -97,6 +97,12 @@ export default async function RootLayout({
               '(function(){try{var r=localStorage.getItem("nocturne:settings:v1");var s=r?JSON.parse(r):null;if(!s||s.liquidGlass!==true)document.documentElement.classList.add("no-glass")}catch(e){document.documentElement.classList.add("no-glass")}})()',
           }}
         />
+        <script
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token":"ca8bd47ccde2412bb2412e7ab68f5610"}'
+          nonce={nonce}
+        />
         <Providers>
           <SiteHeader />
           <div id="app-shell">
